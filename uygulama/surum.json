@@ -1,6 +1,6 @@
 {
- "surum": "1.4.3",
+ "surum": "1.5.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Uygulamanın içindeki güncelleme düğmesi düzeldi; bundan sonraki sürümler tek tıkla kurulur.",
- "notlar_en": "The update button inside the app now works; later versions install with one click."
+ "notlar": "Posta ekranına Cevapla düğmesi geldi: maili Claude ile konuş, cevabı birlikte yazın, sen onaylayınca gitsin. Yazı kutuları artık yazdıkça aşağı doğru uzuyor. Mail bağlama adımları bilgi düğmesine taşındı.",
+ "notlar_en": "The Mail screen now has a Reply button: talk about the email with Claude, write the reply together, and send it when you approve. Text boxes grow downwards as you type. The mail setup steps moved behind an info button."
 }

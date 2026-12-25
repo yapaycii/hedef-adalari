@@ -112,7 +112,7 @@ function aliskanlikEsle() {
 }
 function turAyarla() {
   const f = $('#hedf'); if (!f) return; const al = f.dataset.tur === 'aliskanlik';
-  f.querySelectorAll('.hedefalan input').forEach(i => i.disabled = al); f.querySelectorAll('.alalan input').forEach(i => i.disabled = !al);
+  f.querySelectorAll('.hedefalan input').forEach(i => i.disabled = al); f.querySelectorAll('.alalan input,.alalan textarea').forEach(i => i.disabled = !al);
   f.querySelectorAll('[data-a=htur]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === f.dataset.tur));
 }
 EK.A.htur = v => { $('#hedf').dataset.tur = v; turAyarla(); };
@@ -125,7 +125,7 @@ function programAyarIc(g) {
   const ara = p.durak && U.today < p.durak;
   return `${ara ? `<div class="row bek"><span>${tx('{0} tarihine kadar ara verdin.', kisa(p.durak))}</span><button class="lite" data-a="pdevam">${tx('Devam et')}</button></div>` : ''}
   <div class="row">${ara ? '' : `<button class="lite" data-a="pekgun">${tx('Bugün bir gün daha')}</button>`}<button class="lite" data-a="ptekrar">${tx('Tekrar günü ekle')}</button>${ara ? '' : `<button class="lite" data-a="pdurak">${tx('Ara ver')}</button>`}</div>
-  ${U.durum.claude === false ? '' : `<form id="pguncf" class="addf kn2"><input id="pgn" maxlength="300" placeholder="${tx('Claude\'a söyle: örneğin 3. ünite zor geldi, biraz yavaşlayalım')}" aria-label="${tx('Program için isteğin')}" ${s.gbekle ? 'disabled' : ''} required><button ${s.gbekle ? 'disabled' : ''}>${tx('Claude ile güncelle')}</button></form>`}
+  ${U.durum.claude === false ? '' : `<form id="pguncf" class="addf kn2"><textarea id="pgn" class="uz" rows="1" maxlength="300" placeholder="${tx('Claude\'a söyle: örneğin 3. ünite zor geldi, biraz yavaşlayalım')}" aria-label="${tx('Program için isteğin')}" ${s.gbekle ? 'disabled' : ''} required></textarea><button ${s.gbekle ? 'disabled' : ''}>${tx('Claude ile güncelle')}</button></form>`}
   ${s.gbekle ? `<div class="row bek" role="status"><span>${tx('Claude kalan programı düzenliyor…')}</span></div>` : ''}${s.gmesaj ? `<div class="row bek"><span>${esc(s.gmesaj)}</span>${p.geri ? `<button class="lite" data-a="pgerial">${tx('Geri al')}</button>` : ''}</div>` : ''}${s.ghata ? `<p class="err">${esc(s.ghata)}</p>` : ''}`;
 }
 const programGorevi = (p, i, j, x) => ({ id: uid(), sabit: true, g: null, t: x.t, min: x.min, prog: { k: p.id, i, j }, why: tx('Program: gün {0}/{1}', i + 1, p.gunler.length) });

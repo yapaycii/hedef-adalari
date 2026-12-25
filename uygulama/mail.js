@@ -1,7 +1,8 @@
-// Gmail'den yalnızca günlük raporu okur (IMAP, salt okunur) ve bölümlere ayırır.
+// Gmail: günlük raporu okur, kullanıcının açtığı bir maili okur (IMAP, ikisi de salt okunur) ve onayladığı cevabı gönderir (SMTP).
 'use strict';
 const tls = require('tls');
 const net = require('net');
+const crypto = require('crypto');
 
 const SORGU = 'subject:("Gmail Öncelik Raporu") from:me newer_than:7d';
 
@@ -55,14 +56,18 @@ class Imap {
   }
 }
 
+const GIRIS_HATA = 'Gmail girişi kabul edilmedi. Adresi ve uygulama şifresini kontrol et.';
+async function gir(c, kullanici, sifre) {
+  await c.baglan();
+  const q = s => '"' + s.replace(/[\\"]/g, '\\$&') + '"';
+  if (/[\r\n]/.test(kullanici + sifre)) throw new Error('Geçersiz karakter');
+  try { await c.komut(`LOGIN ${q(kullanici)} ${q(sifre)}`); }
+  catch (e) { throw e.imap ? new Error(GIRIS_HATA) : e; }
+}
 async function raporGetir({ kullanici, sifre, ...o }) {
   const c = new Imap(o);
   try {
-    await c.baglan();
-    const q = s => '"' + s.replace(/[\\"]/g, '\\$&') + '"';
-    if (/[\r\n]/.test(kullanici + sifre)) throw new Error('Geçersiz karakter');
-    try { await c.komut(`LOGIN ${q(kullanici)} ${q(sifre)}`); }
-    catch (e) { throw e.imap ? new Error('Gmail girişi kabul edilmedi. Adresi ve uygulama şifresini kontrol et.') : e; }
+    await gir(c, kullanici, sifre);
     await c.komut('EXAMINE INBOX'); // salt okunur
     const lit = Buffer.from(SORGU, 'utf8');
     const r = await c.komut(`UID SEARCH CHARSET UTF-8 X-GM-RAW {${lit.length}}`, lit);
@@ -158,4 +163,73 @@ function mailiCoz(buf) {
   const d = new Date(h.date);
   return { konu: kelime(h.subject).slice(0, 200), tarih: isNaN(d) ? null : d.toISOString(), id: h['message-id'] || '', bolum };
 }
-module.exports = { raporGetir, mailiCoz, metinCoz };
+
+/* ---------- tek bir konuşmayı okuma ve cevaplama ---------- */
+// Gmail bağlantısındaki kimlik: "#all/1a2b…" (onaltılık) ya da "#all/thread-f:123" (ondalık). IMAP ondalık ister.
+function kimlikCoz(x) { const m = /^(?:thread-f:(\d{10,20})|([0-9a-f]{14,16}))$/i.exec(String(x || '')); return m ? m[1] || BigInt('0x' + m[2]).toString() : null; }
+const ADRES = /^[^\s<>@"\\,;:]+@[a-z0-9.-]+\.[a-z0-9-]+$/i;
+function adresAl(h) { const a = (/<([^<>\s]+@[^<>\s]+)>/.exec(h || '') || /([^\s<>,;"]+@[^\s<>,;"]+)/.exec(h || '') || [])[1] || ''; return ADRES.test(a) ? a : ''; }
+const idler = r => (r.map(x => x.satir).find(x => /^\* SEARCH/i.test(x)) || '').split(' ').slice(2).filter(x => /^\d+$/.test(x)).map(Number);
+function mesajCoz(ham) {
+  const { h, l } = parcalar(ham), duz = l.find(p => p.tur === 'text/plain' && p.metin.trim()), html = l.find(p => p.tur === 'text/html');
+  const metin = duz ? duz.metin : html ? satirlar(html.metin).map(s => [s.t, ...s.l.map(x => x.ad)].filter(Boolean).join(' ')).join('\n') : '';
+  const t = new Date(h.date);
+  return { kimden: kelime(h.from).slice(0, 200), adres: adresAl(h.from), yanit: adresAl(h['reply-to']) || adresAl(h.from), kime: adresAl(h.to), konu: kelime(h.subject).slice(0, 300), tarih: isNaN(t) ? null : t.toISOString(), id: h['message-id'] || '', ref: h.references || '',
+    ek: l.some(p => !/^(text|multipart)\//.test(p.tur)), metin: metin.replace(/\r/g, '').replace(/^>.*$/gm, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 6000) };
+}
+async function konuOku({ kullanici, sifre, kimlik, ...o }) {
+  const c = new Imap(o);
+  try {
+    await gir(c, kullanici, sifre);
+    // Arşivlenmiş mailler de bulunsun diye "Tüm Postalar" açılır; adı dile göre değişir, \All işaretinden tanınır.
+    const kutu = (await c.komut('LIST "" "*"')).map(x => /^\* LIST \([^)]*\\All\b[^)]*\) (?:"[^"]*"|NIL) (.+)$/i.exec(x.satir)).find(Boolean);
+    await c.komut(`EXAMINE ${kutu ? kutu[1] : 'INBOX'}`); // salt okunur
+    let konu = kimlik, L = idler(await c.komut(`UID SEARCH X-GM-THRID ${konu}`));
+    if (!L.length) { // bağlantı konuşmanın değil, içindeki bir mailin kimliği olabilir
+      const [u] = idler(await c.komut(`UID SEARCH X-GM-MSGID ${kimlik}`));
+      const t = u && (await c.komut(`UID FETCH ${u} (X-GM-THRID)`)).map(x => /X-GM-THRID (\d+)/.exec(x.satir)).find(Boolean);
+      if (t) { konu = t[1]; L = idler(await c.komut(`UID SEARCH X-GM-THRID ${konu}`)); }
+    }
+    if (!L.length) throw new Error('Bu maili bağlı Gmail hesabında bulamadım. Silinmiş ya da başka bir hesapta olabilir.');
+    const giden = new Set(idler(await c.komut(`UID SEARCH X-GM-THRID ${konu} X-GM-RAW "in:sent"`)));
+    L = L.sort((a, b) => a - b).slice(-6);
+    const f = await c.komut(`UID FETCH ${L.join(',')} (BODY.PEEK[]<0.400000>)`);
+    const mailler = f.filter(x => x.lits.length).map(x => ({ ...mesajCoz(x.lits[0]), benden: giden.has(+(/UID (\d+)/.exec(x.satir) || [])[1]) }));
+    if (!mailler.length) throw new Error('Mail okunamadı. Birazdan yeniden dene.');
+    c.s.write('z LOGOUT\r\n');
+    const son = mailler.filter(m => !m.benden).at(-1) || mailler.at(-1);
+    return { mailler, konu: son.konu, alici: son.yanit, gelen: son.kime, id: son.id, ref: son.ref };
+  } finally { c.s && c.s.destroy(); }
+}
+
+// Başlıkta ASCII dışı harf varsa RFC 2047 ile, harfleri bölmeden kodlar.
+function baslikYaz(s) {
+  s = String(s || '').replace(/[\r\n\t]+/g, ' ').trim(); if (/^[\x20-\x7e]*$/.test(s)) return s;
+  const p = ['']; for (const k of s) { if (Buffer.byteLength(p.at(-1) + k) > 42) p.push(''); p[p.length - 1] += k; }
+  return p.map(x => `=?UTF-8?B?${Buffer.from(x).toString('base64')}?=`).join('\r\n ');
+}
+function cevapYaz({ kullanici, alici, konu, id, ref, metin }) {
+  const kimlikler = [...`${ref || ''} ${id || ''}`.matchAll(/<[^<>\s]+>/g)].map(x => x[0]), son = kimlikler.at(-1);
+  return [`From: ${kullanici}`, `To: ${alici}`, `Subject: ${baslikYaz(/^\s*(re|ynt|yan|aw|sv)\s*:/i.test(konu) ? konu : 'Re: ' + konu)}`, `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`, `Message-ID: <${crypto.randomUUID()}@${kullanici.split('@')[1]}>`,
+    ...(son ? [`In-Reply-To: ${son}`, `References: ${[...new Set(kimlikler)].slice(-10).join('\r\n ')}`] : []),
+    'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', Buffer.from(metin.replace(/\r?\n/g, '\r\n')).toString('base64').replace(/.{76}(?=.)/g, '$&\r\n'), ''].join('\r\n');
+}
+async function gonder({ kullanici, sifre, host = 'smtp.gmail.com', port = 465, guvenli = true, ...m }) {
+  if (!ADRES.test(kullanici) || !ADRES.test(m.alici)) throw new Error('Alıcı adresi okunamadı, bu maili Gmail’den cevapla.');
+  const s = guvenli ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
+  let buf = '', bek = null, hata = null, yollandi = false;
+  const bak = () => { const k = /^(?:\d{3}-.*\r\n)*(\d{3}) .*\r\n/.exec(buf); if (bek && k) { const b = bek; bek = null; buf = buf.slice(k[0].length); b.res(+k[1]); } else if (bek && hata) { const b = bek; bek = null; b.rej(hata); } };
+  s.setEncoding('latin1'); s.setTimeout(25000, () => s.destroy(new Error('Gmail cevap vermedi')));
+  s.on('data', x => { buf += x; bak(); }); s.on('error', e => { hata = e; bak(); }); s.on('close', () => { hata ??= new Error('Bağlantı kapandı'); bak(); });
+  const yaz = async (x, ...kodlar) => { if (x) s.write(x + '\r\n'); const k = await new Promise((res, rej) => { bek = { res, rej }; bak(); }); if (!kodlar.includes(k)) throw Object.assign(new Error(k === 535 || k === 534 ? GIRIS_HATA : `Gmail maili kabul etmedi (${k}).`), { kabulYok: true }); };
+  const b64 = x => Buffer.from(x).toString('base64');
+  try {
+    await yaz('', 220); await yaz('EHLO localhost', 250); await yaz('AUTH LOGIN', 334); await yaz(b64(kullanici), 334); await yaz(b64(sifre), 235);
+    await yaz(`MAIL FROM:<${kullanici}>`, 250); await yaz(`RCPT TO:<${m.alici}>`, 250, 251); await yaz('DATA', 354);
+    yollandi = true; await yaz(cevapYaz({ kullanici, ...m }) + '\r\n.', 250); s.write('QUIT\r\n');
+  } catch (e) {
+    // Metin gittikten sonra bağlantı koptuysa mail ulaşmış olabilir; ikinci kez göndertme.
+    throw yollandi && !e.kabulYok ? new Error('Bağlantı koptu, mailin gidip gitmediği belli değil. Yeniden göndermeden önce Gmail’de Gönderilenler’e bak.') : e;
+  } finally { s.destroy(); }
+}
+module.exports = { raporGetir, mailiCoz, metinCoz, kimlikCoz, konuOku, gonder, cevapYaz };

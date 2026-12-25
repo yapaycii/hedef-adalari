@@ -654,3 +654,22 @@ dialog.chat::backdrop{background:#0b1b4520}
 @media(pointer:coarse){.onm .tmenu-ic button{min-height:40px}}
 .bugunb{border:0;background:none;color:var(--soft);padding:6px 10px}.bugunb:hover{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}[data-tema=koyu] .bugunb:hover{background:none}
 @media(max-width:600px){.onm .tmenu-ic{right:auto;left:calc(100% + 6px)}#nav>button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;font-size:11px}#nav>button svg{width:20px;height:20px}}
+
+/* ---------- 1.5.0: yazdıkça uzayan kutular, mail cevaplama ---------- */
+textarea{field-sizing:content;max-height:40vh}
+textarea.uz{min-height:0;resize:none;line-height:1.4;overflow-y:auto}
+.edit label textarea{margin-top:4px}
+.nf textarea{flex:1 1 220px;width:auto}.nf>.mikw.oto>textarea{width:100%}
+.mikw>textarea.uz{flex:1;min-width:0;width:100%;padding-right:44px}
+.mikt:has(>.uz)>.mik{top:50%;transform:translateY(-50%)}
+.addf{align-items:end}.hafd{align-items:end}
+@media(max-width:900px){.addf>textarea{grid-column:1/-1}}
+[data-tema=koyu] .mailk,[data-tema=koyu] .mtaslak{background:var(--yuzey)}
+.ldug{display:grid;gap:6px;justify-items:stretch}
+@media(max-width:700px){.ldug{grid-column:2;justify-items:start}.ldug button{grid-column:auto}}
+.mailk,.mtaslak{background:#fff;border-radius:16px;padding:12px 14px;min-width:0}
+.mailk summary{cursor:pointer;overflow-wrap:anywhere}.mailk p{white-space:pre-line;margin:8px 0 0;max-height:34vh;overflow:auto;line-height:1.5}
+.mtaslak{display:grid;gap:8px;border:2px solid var(--blue)}.mtaslak p{margin:0;overflow-wrap:anywhere}.mtaslak textarea{max-height:none}
+dialog.chat .msg{white-space:pre-line}
+dialog.chat .hsf textarea.uz{min-height:0}
+dialog.chat [aria-pressed=true]{background:var(--blue);color:#fff}
