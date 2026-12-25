@@ -239,7 +239,9 @@ async function guncellemeKur() {
   const kl = path.join(VERI, 'guncelleme'); fs.mkdirSync(kl, { recursive: true });
   const f = path.join(kl, `Hedef-Adalari-${sonManifest.surum.replace(/[^\w.-]/g, '')}.zip`), ps = path.join(kl, 'guncelle.ps1');
   fs.writeFileSync(f, b); fs.copyFileSync(path.join(__dirname, 'guncelle.ps1'), ps);
-  spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ps, '-Zip', f, '-Kok', path.join(__dirname, '..'), '-Port', String(PORT)], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  // PowerShell "detached" başlatılınca hiçbir şey yapmadan kapanır, doğrudan çocuk olunca da uygulamayla birlikte ölür; bu yüzden Start-Process ile ayrı açılır.
+  await new Promise((tamam, hata) => spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell.exe -WindowStyle Hidden -ErrorAction Stop -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Zip "{1}" -Kok "{2}" -Port ${PORT}' -f $env:HA_PS, $env:HA_ZIP, $env:HA_KOK)`], { stdio: 'ignore', windowsHide: true, env: { ...process.env, HA_PS: ps, HA_ZIP: f, HA_KOK: path.join(__dirname, '..') } })
+    .on('error', hata).on('exit', k => k ? hata(new Error('Güncelleme başlatılamadı. Yeni sürümü sürüm sayfasından indir.')) : tamam()));
 }
 async function guncellemeBak() {
   if (!SURUM.denetim) return { surum: SURUM.surum, denetim: false };

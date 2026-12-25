@@ -1,6 +1,6 @@
 {
- "surum": "1.4.2",
+ "surum": "1.4.3",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Telefonda yaptığın değişiklik bilgisayardaki açık pencereye kendiliğinden gelir. Telefon bağlantısı Wi-Fi değişince de çalışır. Fotoğraflar küçültülerek saklanır, bozulan bir ayar dosyası uygulamayı durdurmaz.",
- "notlar_en": "Changes you make on your phone now appear in the window open on your computer. Phone access keeps working when your Wi-Fi changes. Photos are stored smaller, and a damaged settings file no longer stops the app."
+ "notlar": "Uygulamanın içindeki güncelleme düğmesi düzeldi; bundan sonraki sürümler tek tıkla kurulur.",
+ "notlar_en": "The update button inside the app now works; later versions install with one click."
 }
