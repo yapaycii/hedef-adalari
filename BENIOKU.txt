@@ -1,0 +1,95 @@
+﻿HEDEF ADALARI
+=============
+
+Bir yıllık hedeflerin tek yerde. Her hedef bir ada; çalıştıkça büyür.
+Her sabah boş vaktine göre görevlerini önerir. Türkçe ve İngilizce,
+aydınlık ve karanlık görünümle kullanılabilir.
+
+ÖNCE: Bu klasörü zip'ten çıkar (örneğin masaüstüne sürükle).
+Zip'in içinden çalıştırırsan kurulum yapılamaz.
+
+
+KURULUM: İKİ YOL
+----------------
+
+1) Claude ile kur  (önerilen)
+   "Claude ile kur" dosyasına çift tıkla.
+   Gerekenleri (Node.js, Claude Code) kurmayı teklif eder, sonra Claude
+   açılır: hedeflerini seninle konuşarak belirler, uygulamayı kurar ve açar.
+   Uygulama da günlük planlarını, haftalık düzenini ve çalışma programını
+   Claude ile hazırlar.
+   Gerekenler: internet ve ücretli bir Claude planı (Pro ya da Max).
+   İlk açılışta tarayıcıda Claude hesabınla giriş yaparsın.
+
+2) Claude olmadan kur
+   "Claude olmadan kur" dosyasına çift tıkla.
+   Gerekirse Node.js'i kurmayı teklif eder, iki soru sorar ve uygulamayı
+   açar. İlk hedefini uygulamanın içinden eklersin.
+   Bu yolda yapay zeka yoktur: uygulama günlük planını ve çalışma programını
+   kendisi böler, Claude'lu sohbetler kapalı kalır. Sonradan "Claude ile
+   kur"u çalıştırırsan verilerin kaybolmadan açılırlar.
+
+Kurulumdan sonra uygulamayı masaüstündeki "Hedef Adaları" kısayoluyla ya da
+bu klasördeki "Hedef Adaları" dosyasıyla açarsın.
+
+Mac'te: "Mac" klasöründeki aynı adlı dosyaları kullan. "Açılamıyor" derse
+dosyaya sağ tıkla > Aç.
+
+
+WINDOWS UYARI VERİRSE
+---------------------
+"Windows bilgisayarınızı korudu" çıkarsa: "Ek bilgi" > "Yine de çalıştır".
+Dosyalar imzasız olduğu için bu uyarı çıkabilir. İstersen aynı işi yapan
+.cmd dosyalarını "uygulama" klasöründe bulursun.
+
+
+NELER VAR
+---------
+- Bugün: boş vaktine göre görev önerisi, görev zamanlayıcısı.
+- Hedefler ve alışkanlıklar: her biri bir ada, seri sayacı.
+- Çalışma programı: ne çalışmak istediğini yaz ya da elindeki programı
+  yapıştır, gün gün bölsün.
+- Hedef notları: her hedefin içinde o hedef için not saklayabilirsin.
+- Özet: haftalık karşılaştırma, çalışma haritası, paylaşım kartı.
+- Takvim, günlük, haberler, sabah ve akşam bildirimleri.
+- Telefondan aç: aynı Wi-Fi'deki telefonundan (Ayarlar'dan açılır).
+- Yedek: tek dosyada indir, istediğin zaman geri yükle (Ayarlar).
+
+
+GİZLİLİK
+--------
+Verilerin yalnız bu bilgisayarda, bu klasördeki "veri" klasöründe durur.
+Claude kullanıyorsan planlama için hedeflerin ve notların senin Claude
+hesabına gider; başka hiçbir yere gitmez.
+
+
+GÜNCELLEME
+----------
+Yeni sürüm tek bir güncelleme dosyası olarak gelir. Onu bu klasöre koyup
+çift tıklaman yeterli; hedeflerin ve verilerin olduğu gibi kalır.
+
+
+
+HEDEF ADALARI (GOAL ISLANDS), ENGLISH
+=====================================
+
+Your goals for the year in one place. Each goal is an island that grows as
+you work, and every morning the app suggests tasks for the time you have.
+Turkish or English, light or dark.
+
+FIRST: extract this folder from the zip (for example, drag it to the desktop).
+
+1) "Claude ile kur" = install WITH Claude (recommended)
+   Offers to install what's needed (Node.js, Claude Code), then opens
+   Claude, which sets up your goals with you, installs and opens the app.
+   Needs: internet and a paid Claude plan (Pro or Max).
+
+2) "Claude olmadan kur" = install WITHOUT Claude
+   Offers to install Node.js if needed, asks two questions and opens the
+   app. No AI: the app makes simple daily plans by itself.
+
+Afterwards, open the app with the "Hedef Adaları" shortcut on your desktop.
+On a Mac, use the files in the "Mac" folder (if it won't open: right-click >
+Open). If Windows says it protected your PC: "More info" > "Run anyway".
+
+Your data stays on this computer, in the "veri" folder.

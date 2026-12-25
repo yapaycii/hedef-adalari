@@ -1,0 +1,931 @@
+'use strict';
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+// crypto.randomUUID yalnız güvenli bağlantıda (localhost ya da https) var; telefondan http ile açılınca getRandomValues kullanılır.
+const uid = () => [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+/* ---------- tarih ---------- */
+const AY = DIL === 'en' ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], GUN = DIL === 'en' ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'], GK = DIL === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dt = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const ekle = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return iso(d); };
+const fark = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
+const uzun = s => { const d = dt(s); return `${d.getDate()} ${AY[d.getMonth()]} ${d.getFullYear()}, ${GUN[d.getDay()]}`; };
+const kisa = s => { const d = dt(s); return `${d.getDate()} ${AY[d.getMonth()]}`; };
+
+/* ---------- başlangıç hedefleri ---------- */
+// İlk açılışta hedefler veri/baslangic.json dosyasından gelir (kurulumda Claude yazar). Dosya yoksa uygulama boş başlar.
+const ADA_TURU = { almanca: tx('Dil (Alman evi)'), tez: tx('Okul ve yazı'), dovme: tx('Atölye ve sanat'), portfolyo: tx('Tasarım ve iş'), ehliyet: tx('Yol ve araba'), kitap: tx('Kitap'), diger: tx('Bahçe') };
+const E = (t, total, tasks, manual) => ({ id: uid(), t, done: 0, total, tasks: tasks.map(([t, min]) => ({ t, min })), ...(manual ? { manual } : {}) });
+const baslangic = (bugun, hazir) => ({
+  surum: 1, xp: 0, days: {}, plans: [], journal: {}, notes: [], topics: Array.isArray(hazir?.konular) ? hazir.konular.map(String).slice(0, 12) : [],
+  goals: (Array.isArray(hazir?.hedefler) ? hazir.hedefler : []).filter(g => g && g.ad).slice(0, 12).map(g => g.tur === 'aliskanlik' ? ({
+    id: 'h' + uid(), art: ADA_TURU[g.ada] ? g.ada : 'diger', name: String(g.ad).slice(0, 24), aim: String(g.aciklama || '').slice(0, 60), tur: 'aliskanlik', basla: bugun, last: null, due: ekle(bugun, 3650),
+    al: { t: String(g.gorev?.ad || g.ad).slice(0, 140), min: Math.min(600, Math.max(5, g.gorev?.dakika | 0 || 20)), gunler: (Array.isArray(g.gorev?.gunler) && g.gorev.gunler.filter(i => i >= 1 && i <= 7).length ? g.gorev.gunler.filter(i => i >= 1 && i <= 7) : [1, 2, 3, 4, 5, 6, 7]) },
+    ms: [E(tx('İlk 66 gün'), 66, [])]
+  }) : ({
+    id: 'h' + uid(), art: ADA_TURU[g.ada] ? g.ada : 'diger', name: String(g.ad).slice(0, 24), aim: String(g.aciklama || '').slice(0, 60),
+    due: /^\d{4}-\d\d-\d\d$/.test(g.tarih || '') ? g.tarih : ekle(bugun, 365), basla: bugun, last: null,
+    ms: (Array.isArray(g.esikler) && g.esikler.length ? g.esikler : [{ ad: 'İlk adım', adim: 10 }]).slice(0, 12).map(m => E(String(m.ad || 'Eşik').slice(0, 80), Math.min(999, Math.max(1, m.adim | 0 || 10)), (Array.isArray(m.gorevler) ? m.gorevler : []).slice(0, 8).filter(x => x && x.ad).map(x => [String(x.ad).slice(0, 140), Math.min(600, Math.max(5, x.dakika | 0 || 20))]), g.elle ? 1 : 0))
+  }))
+});
+
+/* ---------- durum ve kayıt ---------- */
+let D, rev = 0, P = { rapor: null }, U = { scr: 'bugun', goal: null, today: iso(new Date()), hafta: 0, edit: null, pop: null, gain: '', anim: null, jday: null, ay: 0, gunSec: null, haber: null, durum: { saat: '09:00', sinir: 40, bugun: { n: 0, token: 0 }, hafta: { n: 0, token: 0 } }, add: { t: '', w: '', min: 15 } };
+const api = async (yol, o = {}) => {
+  let r; try { r = await fetch('/api/' + yol, o.body !== undefined && !(o.body instanceof Blob) ? { method: 'POST', ...o, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dil: DIL, ...o.body }) } : o); } catch { throw new Error(tx('Uygulama kapalı görünüyor. Masaüstündeki Hedef Adaları kısayoluyla yeniden aç.')); }
+  const j = await r.json(); if (!r.ok) throw Object.assign(new Error(tx(j.hata || 'Bir sorun oldu')), { kod: r.status }); return j;
+};
+let kt, kayitZinciri = Promise.resolve(), bekliyor = false;
+const save = () => { bekliyor = true; U.geri = null; clearTimeout(kt); kt = setTimeout(kaydet, 250); };
+function kaydet() {
+  clearTimeout(kt);
+  return kayitZinciri = kayitZinciri.then(async () => {
+    if (!bekliyor) return; bekliyor = false;
+    try { rev = (await api('veri', { method: 'PUT', body: { rev, veri: D } })).rev; $('#hata').hidden = true; }
+    catch (e) {
+      if (e.kod === 409) { await yukle(); draw(); toast(tx('Başka bir pencerede değişiklik vardı, son hali yüklendi')); }
+      else { bekliyor = true; $('#hata').textContent = tx('Kaydedilemedi: ') + e.message; $('#hata').hidden = false; clearTimeout(kt); kt = setTimeout(kaydet, 5000); }
+    }
+  });
+}
+addEventListener('pagehide', () => { if (bekliyor) { const b = JSON.stringify({ rev, veri: D }); fetch('/api/veri', { method: 'PUT', keepalive: b.length < 6e4, headers: { 'Content-Type': 'application/json' }, body: b }); } });
+async function yukle() { const r = await api('veri'); rev = r.rev; D = r.veri || baslangic(U.today, r.baslangic); gunuHazirla(); }
+
+/* ---------- hedef ve gün mantığı ---------- */
+const G = id => D.goals.find(g => g.id === id);
+const prog = g => g.ms.length ? g.ms.reduce((a, m) => a + m.done / m.total, 0) / g.ms.length : 0;
+const siradaki = g => g.ms.find(m => m.done < m.total);
+const bugun = () => D.days[U.today];
+const T = id => bugun().tasks.find(t => t.id === id);
+const planGunleri = p => p.gunler?.length ? p.gunler : [dt(p.date).getDay()];
+const planVar = (p, d) => p.haftalik ? d >= p.date && planGunleri(p).includes(dt(d).getDay()) && !(p.atla || []).includes(d) : p.date === d;
+// Tekrarın yazısı: "her gün", "her Pazartesi", "her Pazartesi, Çarşamba" (Claude'a giden metinde Türkçe kalır)
+const tekrarYazi = p => { const L = planGunleri(p); return L.length === 7 ? 'her gün' : 'her ' + [1, 2, 3, 4, 5, 6, 0].filter(g => L.includes(g)).map(g => GUN[g]).join(', '); };
+const gorevAda = t => t.g && G(t.g) ? t.g : null;
+const planlanir = g => siradaki(g) && g.tur !== 'aliskanlik'; // alışkanlıklar kendi günlerinde gelir, öneriye girmez
+
+function gunuHazirla() {
+  const d = U.today;
+  if (!D.days[d]) {
+    // Her gün temiz başlar: önceki günün planı taşınmaz (plandaki program ve alışkanlık görevleri planEsle ile yeniden gelir).
+    const once = Object.keys(D.days).filter(k => k < d && fark(k, d) <= 14).sort().at(-1), tasks = [];
+    if (once) delete D.days[once].onb;
+    D.days[d] = { budget: null, ok: false, tasks, dropped: [] }; save();
+  }
+  planEsle();
+}
+// Takvimdeki bugünkü planlar günün görevlerine girer.
+function planEsle() {
+  const g = bugun(); let degisti = false;
+  for (const p of D.plans) {
+    const t = g.tasks.find(t => t.planId === p.id), var_ = planVar(p, U.today);
+    if (var_ && !t && !g.dropped.includes(p.id)) { g.tasks.push({ id: uid(), planId: p.id, haftalik: !!p.haftalik, sabit: true, g: p.g || null, t: p.t, min: p.min, saat: p.saat || '', why: 'Takviminden' }); degisti = true; }
+    if (t && !t.done) { if (!var_) { g.tasks = g.tasks.filter(x => x !== t); degisti = true; } else if (t.t !== p.t || t.min !== p.min || t.saat !== (p.saat || '') || t.g !== (p.g || null)) { Object.assign(t, { t: p.t, min: p.min, saat: p.saat || '', g: p.g || null }); degisti = true; } }
+  }
+  const n = g.tasks.length; g.tasks = g.tasks.filter(t => !t.planId || t.done || D.plans.some(p => p.id === t.planId)); if (n !== g.tasks.length) degisti = true;
+  if (degisti) { tasma(); save(); }
+  programEsle(); aliskanlikEsle();
+}
+function neden(g, m) {
+  const kalan = fark(U.today, g.due), ara = g.last ? fark(g.last, U.today) : null;
+  if (kalan >= 0 && kalan <= 60) return tx('Hedef tarihe {0} gün var', kalan);
+  if (ara > 4) return tx('{0} gündür sıra gelmedi', ara);
+  return tx('Sıradaki eşik: {0}', m.t);
+}
+// Onaydan önce sabit bir iş eklenip süre aşılırsa önerileri kalan süreye göre yeniler.
+function tasma() { const d = bugun(); if (!d.ok && d.budget && d.tasks.some(t => t.oneri) && d.tasks.reduce((a, t) => a + t.min, 0) > d.budget) {
+  while (d.tasks.reduce((a, t) => a + t.min, 0) > d.budget) { const i = d.tasks.findLastIndex(t => t.oneri && !t.done); if (i < 0) break; d.tasks.splice(i, 1); }
+} }
+// Hedefin geçmişi günlerden okunur: onaylanan günlerde yapılanlar, yapılmayanlar ve görev notları.
+function gecmis(id, n = 21) {
+  return Object.keys(D.days).filter(k => k <= U.today && fark(k, U.today) <= n).sort().reverse().map(k => { const d = D.days[k], L = d.tasks.filter(t => t.g === id); return { d: k, yapilan: L.filter(t => t.done), kalan: d.ok && k < U.today ? L.filter(t => !t.done) : [], elle: (G(id)?.elle || []).filter(e => e.d === k) }; }).filter(x => x.yapilan.length || x.kalan.length || x.elle.length);
+}
+const gecmisMetin = (id, n) => gecmis(id, n).map(x => `${kisa(x.d)} (${fark(x.d, U.today) || 'bugün'}${fark(x.d, U.today) ? ' gün önce' : ''}): ${[...x.yapilan.map(t => `YAPILDI ${t.t}${t.ayrinti ? `, ${t.why}` : ''} (${t.min} dk)${t.not ? `, notu: "${t.not}"` : ''}`), ...x.elle.map(e => `ELLE ${e.n > 0 ? '+' : ''}${e.n} adım, ${e.t}`), ...x.kalan.map(t => `YAPILMADI ${t.t}`)].join('; ')}`);
+const hafizaMetin = g => (g.hafiza || []).map(h => `id=${h.id} (${kisa(h.d)}): ${h.x}`);
+const satir = L => L.map(x => '- ' + x).join('\n') || '- yok';
+function hafizaYaz(g, ekle_, sil = []) {
+  const L = (g.hafiza || []).filter(h => !sil.includes(h.id)); for (const x of ekle_ || []) if (!L.some(h => h.x === x)) L.push({ id: uid(), d: U.today, x }); g.hafiza = L.slice(-30);
+}
+/* Bugünün önerisi: Claude her hedefin son durumuna bakar; ulaşılamazsa basit öneri devreye girer. */
+const PL = { no: 0, bekle: false, hata: '' };
+function gunGirdi(kalan) {
+  const d = bugun();
+  return `Bugün: ${uzun(U.today)}
+Önerilerin için boş süre: ${kalan} dakika
+Kullanıcının bugün odaklanmak istedikleri: ${d.odak ? d.odak.slice(0, 800) : 'belirtmedi, sen seç'}${d.cevaplar?.length ? `\nÖnceki sorularına cevapları:\n${satir(d.cevaplar.map(c => `${c.s} → ${c.c}`))}` : ''}
+Bugünün sabit görevleri:\n${satir(d.tasks.map(t => `${t.planId && G(t.g) && !t.done ? `id=${t.id} ` : ''}${t.t} (${t.min} dk, ${t.g || 'günlük iş'}${t.done ? ', bitti' : ''}${t.onc > 0 ? ', kullanıcı öncelikli işaretledi' : t.onc < 0 ? ', düşük öncelik' : ''}${t.not ? `, notu: ${t.not.slice(0, 120)}` : ''})`))}
+Günlükten (son iki gün, kısaltılmış):\n${satir(Object.keys(D.journal).filter(k => k <= U.today && fark(k, U.today) <= 2).sort().reverse().slice(0, 2).map(k => { const y = gunlukYazi(D.journal[k]); return y && `${kisa(k)}: ${y.replace(/\s+/g, ' ').slice(0, 300)}`; }).filter(Boolean))}
+Bugün istemediği görevler: ${(d.istemedi || []).join('; ') || 'yok'}
+Yarın takviminde: ${D.plans.filter(p => planVar(p, ekle(U.today, 1))).slice(0, 5).map(p => `${p.saat ? p.saat + ' ' : ''}${p.t} (${p.min} dk)`).join('; ') || 'yok'}
+
+${D.goals.filter(planlanir).map(g => { const m = siradaki(g); return `### id=${g.id} | ${g.name} (${g.aim}) | hedef tarih ${g.due}, ${fark(U.today, g.due)} gün kaldı | ilerleme yüzde ${Math.round(prog(g) * 100)}, geçen süre yüzde ${Math.round(Math.min(1, Math.max(0, fark(g.basla, U.today) / Math.max(1, fark(g.basla, g.due)))) * 100)}
+Sıradaki eşik: ${m.t} ${m.done}/${m.total} adım. Örnek görevler: ${m.tasks.map(t => `${t.t} (${t.min} dk)`).join('; ') || 'yok'}
+Haftalık takvimi: ${haftalikPlan(g.id).map(p => `${GUN[dt(p.date).getDay()]} ${p.t}`).join('; ') || 'yok'}
+Notlar:\n${satir(hafizaMetin(g))}
+Kullanıcının kendi notları (son):\n${satir((g.notlar || []).filter(n => n.x).slice(-3).map(n => `${kisa(n.d)}: ${n.x.slice(0, 160)}`))}
+Son günler:\n${satir(gecmisMetin(g.id, 8))}
+Son konuşma:\n${satir((g.sohbet || []).slice(-2).map(s => `${s.not ? 'Uygulama' : s.me ? 'Kullanıcı' : 'Claude'}: ${s.x.slice(0, 250)}`))}`; }).join('\n\n')}`;
+}
+const ozetNo = x => { let h = 5381; for (const c of x) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36) + x.length; };
+async function planla() {
+  const no = ++PL.no, gunu = U.today, d = bugun(); d.tasks = d.tasks.filter(t => t.sabit || t.done || !t.oneri); d.ozet = ''; d.uyari = null; PL.hata = ''; save();
+  const kalan = Math.max(0, d.budget - d.tasks.reduce((a, t) => a + t.min, 0)); if ((kalan < 10 && !d.tasks.some(t => t.planId && G(t.g) && !t.done)) || !D.goals.some(planlanir)) { PL.bekle = false; toast(D.goals.some(planlanir) ? 'Seçtiğin süre bugünkü sabit görevlerle doluyor, yeni görev eklemedim. Süreyi artırabilirsin.' : 'Planlanacak bir hedef yok.'); return; }
+  if (U.durum.claude === false) { PL.bekle = false; oner(); save(); return gunCiz(); } // Claude Code yoksa basit plan
+  PL.bekle = true; const girdi = gunGirdi(kalan), no_ = ozetNo(girdi); let r = d.onb?.[no_], hata;
+  if (!r) { await new Promise(r => setTimeout(r, 700)); if (no !== PL.no) return; try { r = await api('gunplani', { body: { girdi } }); (d.onb ??= {})[no_] = r; } catch (e) { hata = e; } }
+  if (no !== PL.no) return; PL.bekle = false; const b = bugun(); if (gunu !== U.today || b.ok) return gunCiz(); b.sorular = null;
+  if (r) { b.ozet = r.ozet; for (const x of r.takvim) { const t = b.tasks.find(t => t.id === x.id && t.planId && G(t.g)); if (t) { t.why = x.x; t.ayrinti = true; } } b.uyari = r.uyari && G(r.uyari.hedef) ? r.uyari : null; let bos = b.budget - b.tasks.reduce((a, t) => a + t.min, 0); for (const x of r.gorevler) if ((G(x.g) || (b.odak && !x.g)) && x.min <= bos && !b.tasks.some(t => t.t === x.t)) { b.tasks.push({ id: uid(), oneri: true, ...x, g: G(x.g) ? x.g : null }); bos -= x.min; } b.sorular = r.sorular?.length && !b.cevaplar?.length ? r.sorular : null; }
+  if (hata) PL.hata = tx('{0} Şimdilik basit bir plan hazırladım.', hata.message);
+  if (hata || !b.tasks.some(t => t.oneri)) oner();
+  save(); gunCiz(); if (bugun().sorular?.length) soruPencere();
+}
+/* Günlük kontrolü: günde bir kez, yalnızca yeni yazı varsa Claude'a gider; sonuç soru olarak gösterilir. */
+const oneriOzet = o => { const t = o.gorevId && T(o.gorevId); return o.tur === 'ekle' ? tx('Eklenecek: {0}, {1} dk, {2}', o.t, o.min, G(o.g)?.name || tx('Günlük|ada')) : o.tur === 'cikar' ? tx('Çıkarılacak: {0}', t?.t || '') : o.tur === 'degistir' ? `${t?.t || ''} (${t?.min || ''} ${tx('dk')}) → ${o.t}, ${o.min} ${tx('dk')}` : tx('Takvime: {0}, {1}', o.t, uzun(o.date) + (o.saat ? ' ' + o.saat : '')); };
+const gunlukYazi = j => [j.note, ...j.q.map((x, i) => x && `${SORU[i]} ${x}`)].filter(Boolean).join('\n').trim();
+let sabahIsi = false, sabahSonra = 0;
+async function sabahBak(elle) {
+  const b = bugun(), s = new Date(), simdi = `${String(s.getHours()).padStart(2, '0')}:${String(s.getMinutes()).padStart(2, '0')}`;
+  if (U.durum.claude === false) return elle ? 'yok' : false;
+  if (sabahIsi || (!elle && (b.sabah || simdi < U.durum.saat || Date.now() < sabahSonra))) return false;
+  const yeni = Object.entries(D.journal).filter(([d, j]) => d <= U.today && fark(d, U.today) <= 4 && gunlukYazi(j) && (D.bakilan || {})[d] !== ozetNo(gunlukYazi(j))).sort(([a], [b]) => a.localeCompare(b)).slice(-4);
+  if (!yeni.length) { if (!elle) { b.sabah = simdi; save(); } return 'yok'; }
+  sabahIsi = true; const gunu = U.today, no = yeni.map(([d, j]) => [d, ozetNo(gunlukYazi(j))]);
+  const girdi = `Bugün: ${uzun(U.today)} (${U.today})
+Hedefler:\n${satir(D.goals.map(g => `id=${g.id} | ${g.name} (${g.aim}) | sıradaki eşik: ${siradaki(g)?.t || 'bitti'} | notlar: ${(g.hafiza || []).slice(-6).map(h => h.x).join('; ') || 'yok'}`))}
+Bugünün görevleri:\n${satir(b.tasks.map(t => `id=${t.id} | ${t.t} (${t.min} dk, ${t.g || 'gunluk'}${t.done ? ', bitti' : ''})`))}
+Önümüzdeki iki haftanın takvimi:\n${satir(D.plans.filter(p => p.haftalik || (p.date >= U.today && p.date <= ekle(U.today, 14))).map(p => `${p.haftalik ? tekrarYazi(p) : uzun(p.date)}${p.saat ? ' ' + p.saat : ''}: ${p.t}`))}
+
+Günlüğe yeni yazılanlar:\n${yeni.map(([d, j]) => `[${uzun(d)} (${d})]\n${gunlukYazi(j).slice(0, 3000)}`).join('\n\n')}`;
+  try {
+    const r = await api('sabah', { body: { girdi } }), d = D.days[gunu]; if (!elle) d.sabah = simdi; D.bakilan ??= {}; for (const [k, v] of no) D.bakilan[k] = v; for (const k of Object.keys(D.bakilan)) if (fark(k, U.today) > 10) delete D.bakilan[k];
+    for (const h of r.ekle) if (G(h.hedef)) hafizaYaz(G(h.hedef), [h.x]);
+    const L = r.oneriler.map(o => ({ ...o, id: uid(), g: G(o.g) ? o.g : null })).filter(o => o.tur === 'ekle' ? o.t : o.tur === 'takvim' ? o.t && o.date >= U.today : d.tasks.some(t => t.id === o.gorevId && !t.done) && (o.tur === 'cikar' || o.t || o.min)).map(o => { const t = d.tasks.find(t => t.id === o.gorevId); return { ...o, t: o.t || t?.t || '', min: o.min || t?.min || (o.tur === 'takvim' ? 60 : 20) }; });
+    d.oneriler = [...(d.oneriler || []), ...L]; save(); return L.length;
+  } catch (e) { sabahSonra = Date.now() + 30 * 60e3; if (elle) throw e; return false; } finally { sabahIsi = false; }
+}
+function oneriYap(id) {
+  const d = bugun(), o = d.oneriler.find(o => o.id === id), t = o.gorevId && T(o.gorevId); d.oneriler = d.oneriler.filter(x => x !== o);
+  if (o.tur === 'ekle') d.tasks.push({ id: uid(), sabit: true, g: o.g, t: o.t, min: o.min, why: 'Günlüğünden çıktı' });
+  else if (o.tur === 'takvim') { D.plans.push({ id: uid(), t: o.t, date: o.date, saat: o.saat, min: o.min, g: o.g, haftalik: false }); planEsle(); }
+  else if (t && !t.done) { if (t.planId) d.dropped.push(t.planId); if (o.tur === 'cikar') d.tasks = d.tasks.filter(x => x !== t); else Object.assign(t, { t: o.t, min: o.min, planId: null, sabit: true, oneri: false, why: 'Günlüğüne göre değişti' }); }
+  tasma(); save(); toast(tx(o.tur === 'takvim' ? 'Takvime eklendi' : 'Görevlerin güncellendi'));
+}
+function gunCiz() { if (U.scr !== 'bugun') return; const o = document.activeElement?.id; draw(); if (o && /^(add|et|em|eg)/.test(o)) $('#' + o)?.focus({ preventScroll: true }); }
+function oner() {
+  const d = bugun(); d.tasks = d.tasks.filter(t => t.sabit || t.done || !t.oneri);
+  let kalan = d.budget - d.tasks.reduce((a, t) => a + t.min, 0);
+  const aday = D.goals.filter(planlanir).map(g => {
+    const sure = Math.max(1, fark(g.basla, g.due)), beklenen = Math.min(1, Math.max(0, fark(g.basla, U.today) / sure)), ara = g.last ? fark(g.last, U.today) : 3;
+    return { g, puan: (beklenen - prog(g)) * 3 + Math.min(ara, 10) * .12 + 25 / Math.max(20, fark(U.today, g.due)) };
+  }).sort((a, b) => b.puan - a.puan);
+  for (let tur = 0; tur < 2; tur++) for (const { g } of aday) {
+    const m = siradaki(g), L = m.tasks.length ? m.tasks : [{ t: tx('{0} için çalış', m.t), min: 30 }];
+    if (d.tasks.filter(t => t.g === g.id).length > tur) continue;
+    const s = (m.done + fark(g.basla, U.today)) % L.length, sira = L.map((_, i) => L[((s + i) % L.length + L.length) % L.length]);
+    const o = sira.find(x => x.min <= kalan && !d.tasks.some(t => t.t === x.t) && !(d.istemedi || []).includes(x.t)); if (!o) continue;
+    d.tasks.push({ id: uid(), oneri: true, g: g.id, t: o.t, min: o.min, why: neden(g, m) }); kalan -= o.min;
+  }
+}
+
+/* ---------- çalışma programı ---------- */
+// Hedefe yapıştırılan program sırayla çalışma günlerine bölünür (g.program.gunler). Seçilen hafta günlerinde, bitmemiş ilk gün Bugün'e eklenir;
+// bir gün atlanırsa program kaldığı yerden devam eder, üst üste binmez.
+const calismaGunu = (a, b, set) => { let n = 0; for (let d = a, k = 0; d <= b && k < 4000; d = ekle(d, 1), k++) if (set.includes(haftaGunu(d))) n++; return n; };
+function programEsle() {
+  const d = bugun(); let degisti = false;
+  for (const g of D.goals) {
+    const p = g.program; if (!p || (p.durak && U.today < p.durak) || d.tasks.some(t => t.prog && t.g === g.id) || !p.haftaGun.includes(haftaGunu(U.today))) continue;
+    const i = p.gunler.findIndex(L => L.some(x => !x.ok)); if (i < 0 || d.dropped.includes(`p:${p.id}:${i}`)) continue;
+    p.gunler[i].forEach((x, j) => { if (!x.ok) d.tasks.push({ id: uid(), sabit: true, g: g.id, t: x.t, min: x.min, prog: { k: p.id, i, j }, why: tx('Program: gün {0}/{1}', i + 1, p.gunler.length) }); });
+    degisti = true;
+  }
+  if (degisti) { tasma(); save(); }
+}
+const progMadde = t => { const p = t.prog && G(t.g)?.program; return p && p.id === t.prog.k ? p.gunler[t.prog.i]?.[t.prog.j] : null; };
+function programBitis(g) {
+  const p = g.program, kalan = p.gunler.filter(L => L.some(x => !x.ok)).length; if (!kalan) return null;
+  const L = bugun().tasks.filter(t => t.prog && t.g === g.id); let d = L.length && L.every(t => t.done) ? ekle(U.today, 1) : U.today; if (p.durak && p.durak > d) d = p.durak;
+  for (let n = 0, k = 0; k < 4000; d = ekle(d, 1), k++) if (p.haftaGun.includes(haftaGunu(d)) && ++n >= kalan) return d;
+  return null;
+}
+// Claude'suz bölme: "1. Gün", "Day 3", "Pazartesi" gibi başlıklar varsa onlara göre; "Hafta 2", "1. Ay" başlıkları varsa o haftanın işleri seçilen gün sayısına yayılır; yoksa her satır bir gün.
+function programBol(metin, k) {
+  const S = metin.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 3000);
+  const bas = s => s.replace(/^[#>*\-–•·\s]+/, '').replace(/\*\*|__/g, '').trim();
+  const GUNNO = /^(?:(\d{1,3})\s*\.?\s*(?:gün|gun|day)\b|(?:gün|gun|day)\s*(\d{1,3})\b)/i, GUNADI = /^(pazartesi|salı|sali|çarşamba|carsamba|perşembe|persembe|cumartesi|cuma|pazar|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+  const HAFTA = /^(?:(\d{1,3})\s*\.?\s*(?:hafta|week)\b|(?:hafta|week)\s*(\d{1,3})\b)/i, AY = /^(?:(\d{1,3})\s*\.?\s*(?:ay|month)\b|(?:ay|month)\s*(\d{1,3})\b)/i;
+  const geri = (s, re) => s.replace(re, '').replace(/^[\s:.\-–)]+/, '');
+  const dakika = s => { let m = s.match(/(\d{1,3})\s*(?:dk|dakika|min|minutes?)\b/i); if (m) return +m[1]; m = s.match(/(\d+(?:[.,]\d)?)\s*(?:saat|hours?|hrs?)\b/i); return m ? Math.round(parseFloat(m[1].replace(',', '.')) * 60) : 0; };
+  const gorev = s => { const x = bas(s).replace(/^\d{1,3}[.)]\s+/, '').replace(/[:：]$/, '').trim(); return /\p{L}{3}/u.test(x.replace(/\d+\s*(dk|dakika|min|minutes?|saat|hours?)/gi, '')) ? { t: x.slice(0, 140), min: Math.min(600, Math.max(5, dakika(x) || 30)) } : null; };
+  // Başlığın konusu (ör. "1. Hafta: Temeller") altındaki işlerin önüne eklenir; altında iş yoksa başlığın kendisi görev olur.
+  const konu = x => x ? x.t.replace(/\(?\s*\d+\s*(dk|dakika|min|minutes?|saat|hours?)\s*\)?/gi, '').replace(/[\s,:;\-–]+$/, '').trim() : '';
+  const topla = gr => gr.L.length ? (konu(gr.h) ? gr.L.map(x => ({ ...x, t: `${konu(gr.h)}: ${x.t}`.slice(0, 140) })) : gr.L) : gr.h ? [gr.h] : [];
+  const gunler = [];
+  if (S.filter(s => GUNNO.test(bas(s)) || GUNADI.test(bas(s))).length >= 2) {
+    const G_ = []; let gr = null;
+    for (const s of S) { const b = bas(s);
+      if (GUNNO.test(b) || GUNADI.test(b)) { gr = { h: gorev(geri(geri(b, GUNNO), GUNADI)), L: [] }; G_.push(gr); }
+      else if (gr && !HAFTA.test(b) && !AY.test(b)) { const x = gorev(s); if (x) gr.L.push(x); } }
+    G_.forEach(gr => gunler.push(topla(gr)));
+  } else {
+    const gruplar = []; let grup = null;
+    for (const s of S) { const b = bas(s), re = HAFTA.test(b) ? HAFTA : AY.test(b) ? AY : null;
+      if (re) { grup = { gun: re === AY ? k * 4 : k, h: gorev(geri(b, re)), L: [] }; gruplar.push(grup); }
+      else { if (!grup) { grup = { gun: 0, h: null, L: [] }; gruplar.push(grup); } if (!b.endsWith(':')) { const x = gorev(s); if (x) grup.L.push(x); } } }
+    for (const gr of gruplar) { const { gun } = gr, L = topla(gr);
+      if (!gun || L.length <= gun) { L.forEach(x => gunler.push([x])); continue; }
+      for (let i = 0; i < gun; i++) gunler.push(L.slice(Math.floor(i * L.length / gun), Math.floor((i + 1) * L.length / gun)));
+    }
+  }
+  return gunler.filter(L => L.length).map(L => L.slice(0, 6)).slice(0, 800);
+}
+const PS_ = {}, PS = id => PS_[id] ??= { metin: '', gunler: G(id)?.program?.haftaGun.slice() || [1, 2, 3, 4, 5], bekle: false, hata: '', taslak: null, yeni: false };
+const gunListe = (L, ilk) => L.map((G_, i) => `<div class="pgun"><b>${tx('Gün {0}', ilk + i + 1)}</b><span>${G_.map(x => `${x.ok ? '✓ ' : ''}${esc(x.t)} <span class="soft">${x.min} ${tx('dk')}</span>`).join('<br>')}</span></div>`).join('');
+function programIc(g) {
+  const cv = U.durum.claude !== false, s = PS(g.id), p = g.program, baslik = `<h2>${tx('Çalışma programı')}</h2>`;
+  if (s.taslak) {
+    const n = s.taslak.gunler.length, bit = (() => { for (let d = U.today, m = 0, k = 0; k < 4000; d = ekle(d, 1), k++) if (s.gunler.includes(haftaGunu(d)) && ++m >= n) return d; })();
+    return `${baslik}${s.taslak.ozet ? `<p class="ozet">${esc(s.taslak.ozet)}</p>` : ''}<p class="soft">${tx('{0} çalışma günü. Haftada {1} gün çalışırsan tahmini bitiş: {2}.', n, s.gunler.length, uzun(bit).split(',')[0])}</p>${bit > g.due ? `<p class="err">${tx('Bu program hedef tarihinden ({0}) sonra bitiyor. Hedef tarihini ya da çalışma günlerini değiştirebilirsin.', uzun(g.due).split(',')[0])}</p>` : ''}
+    <div class="plist">${gunListe(s.taslak.gunler.slice(0, 7), 0)}${n > 7 ? `<p class="small soft">${tx('+{0} gün daha', n - 7)}</p>` : ''}</div>
+    <div class="row"><button class="pri" data-a="puygula">${tx('Programı uygula')}</button><button data-a="pvazgec">${tx('Vazgeç')}</button></div>`;
+  }
+  if (p && !s.yeni) {
+    const bitti = p.gunler.filter(L => L.every(x => x.ok)).length, sira = p.gunler.findIndex(L => L.some(x => !x.ok)), geride = calismaGunu(p.bas, ekle(U.today, -1), p.haftaGun) - bitti, bit = programBitis(g);
+    return `${baslik}<div class="ms"><div><span>${tx('{0} / {1} gün tamam', bitti, p.gunler.length)}</span><span class="soft small">${p.haftaGun.map(i => GK[i % 7]).join(' ')}</span></div>${bar(bitti, p.gunler.length)}</div>
+    ${sira < 0 ? `<p class="fin">${tx('Programın hepsini bitirdin.')}</p>` : `<p class="soft">${geride > 0 ? tx('Plana göre {0} gün gerisin; program kaldığın yerden devam ediyor.', geride) + ' ' : ''}${bit ? tx('Tahmini bitiş: {0}.', uzun(bit).split(',')[0]) : ''}</p><div><h3>${tx('Sıradaki günler')}</h3><div class="plist">${gunListe(p.gunler.slice(sira, sira + 3), sira)}</div></div>${programAyarIc(g)}`}
+    <div class="row"><button class="lite" data-a="pyeni">${tx('Yeni program')}</button><button class="lite" data-a="pkaldir">${tx('Programı kaldır')}</button></div>`;
+  }
+  return `${baslik}<p class="soft">${tx(cv ? 'Bir ders ya da çalışma programı oluşturmak istiyorsan buraya yaz: ne çalışmak istediğini anlatabilir ya da elindeki programı yapıştırabilirsin. Gün gün görevlere bölüp her çalışma gününde sırası gelen kısmı Bugün sayfana koyarım.' : 'Bir ders ya da çalışma programı oluşturmak istiyorsan buraya yaz. Claude bu bilgisayarda olmadığı için programı satır satır yaz (her satır bir konu); gün gün bölüp her çalışma gününde sırası gelen kısmı Bugün sayfana koyarım.')}</p>
+  <textarea id="pgm" style="min-height:150px" aria-label="${tx('Program metni')}" placeholder="${tx(cv ? 'Örneğin: Üç ayda Almanca A1 seviyesine gelmek istiyorum, günde 30 dakika.\nYa da elindeki program:\n1. Hafta: Alfabe ve telaffuz\n2. Hafta: Sayılar, kendini tanıtma' : 'Örneğin:\n1. Hafta: Alfabe ve telaffuz, selamlaşma\n2. Hafta: Sayılar, kendini tanıtma\n…')}" ${s.bekle ? 'disabled' : ''}>${esc(s.metin)}</textarea>
+  <div><label>${tx('Hangi günler çalışacaksın?')}</label><div class="row chips">${[1, 2, 3, 4, 5, 6, 7].map(i => `<button class="lite" data-a="pgun" data-v="${i}" aria-pressed="${s.gunler.includes(i)}">${GK[i % 7]}</button>`).join('')}</div><p class="small soft" style="margin-top:6px">${tx('Hedef tarihine ({0}) kadar {1} çalışma günü var.', uzun(g.due).split(',')[0], calismaGunu(U.today, g.due, s.gunler))}</p></div>
+  ${s.bekle ? `<div class="row bek" role="status"><span>${tx('Claude programı günlere bölüyor, bir iki dakika sürebilir…')}</span></div>` : ''}${s.hata ? `<p class="err">${esc(s.hata)}</p>` : ''}
+  <div class="row">${cv ? `<button class="pri" data-a="pbol" data-v="claude" ${s.bekle ? 'disabled' : ''}>${tx('Claude ile hazırla')}</button><button data-a="pbol" data-v="elle" ${s.bekle ? 'disabled' : ''}>${tx("Claude'suz böl")}</button>` : `<button class="pri" data-a="pbol" data-v="elle">${tx('Programı böl')}</button>`}${p ? `<button class="lite" data-a="pvazgec">${tx('Vazgeç')}</button>` : ''}</div>`;
+}
+function progCiz(id) { const k = $('#hprog'), g = G(id); if (k && g && U.scr === 'hedef' && U.goal === id) k.innerHTML = programIc(g); }
+async function programBolIste(id, yol) {
+  const g = G(id), s = PS(id); s.metin = ($('#pgm')?.value ?? s.metin).trim(); s.hata = '';
+  if (s.metin.length < 10) { s.hata = tx('Önce ne çalışmak istediğini ya da programı yaz.'); return progCiz(id); }
+  if (yol === 'elle') {
+    const gunler = programBol(s.metin, s.gunler.length);
+    if (gunler.length) s.taslak = { gunler, ozet: tx('Metni başlıklarına ve satırlarına göre {0} çalışma gününe böldüm.', gunler.length) };
+    else s.hata = tx('Bu metinden görev çıkaramadım. Her satıra bir iş ya da "1. Gün", "2. Hafta" gibi başlıklar yazmayı dene.');
+    return progCiz(id);
+  }
+  s.bekle = true; progCiz(id);
+  const girdi = `Hedef: ${g.name}${g.aim ? ` (${g.aim})` : ''}\nBugün: ${U.today}\nHedef tarih: ${g.due}\nÇalışma günleri: haftada ${s.gunler.length} gün (${s.gunler.map(i => GUN[i % 7]).join(', ')})\nKullanılabilir çalışma günü: ${calismaGunu(U.today, g.due, s.gunler)}\n\nProgram metni:\n${s.metin.slice(0, 30000)}`;
+  try { const r = await api('program', { body: { girdi } }); if (!r.gunler.length) throw new Error(tx('Claude bu metinden bir program çıkaramadı.')); s.taslak = { gunler: r.gunler, ozet: r.ozet }; } catch (e) { s.hata = e.message; }
+  s.bekle = false; progCiz(id);
+}
+function programUygula(id) {
+  const g = G(id), s = PS(id), d = bugun(); if (!s.taslak) return;
+  d.tasks = d.tasks.filter(t => !(t.prog && t.g === id && !t.done));
+  g.program = { id: uid(), bas: U.today, haftaGun: s.gunler.slice().sort(), ozet: s.taslak.ozet || '', gunler: s.taslak.gunler.map(L => L.map(x => ({ t: x.t, min: x.min, ok: false }))) };
+  Object.assign(s, { taslak: null, yeni: false, metin: '', hata: '' }); planEsle(); save();
+  toast(d.tasks.some(t => t.prog && t.g === id) ? 'Program uygulandı, bugünün görevleri Bugün sayfanda' : 'Program uygulandı');
+}
+
+/* ---------- çizim yardımcıları ---------- */
+const art = g => ART('ada', g.art, Math.min(1, prog(g)), g.ms.reduce((a, m) => a + m.done, 0), g.id);
+const bar = (a, b) => `<div class="meter"><i style="width:${Math.min(100, a / b * 100)}%"></i></div>`;
+const segs = g => `<span class="segs" role="img" aria-label="${tx('İlerleme yüzde {0}', Math.round(prog(g) * 100))}">${g.ms.map(m => `<i title="${esc(m.t)}: ${m.done}/${m.total}"><u data-s="${m.id}" style="width:${m.done / m.total * 100}%"></u></i>`).join('')}</span>`;
+const sparks = () => [...Array(10)].map((_, k) => `<span class="spark" style="--x:${Math.round(95 * Math.cos(k * .63))}px;--y:${Math.round(60 * Math.sin(k * .63))}px;background:${['#0034d3', '#fff', '#ff6b4a', '#99ccff'][k % 4]}"></span>`).join('');
+const pop = id => U.pop === id ? sparks() + (U.gain ? `<em class="gain">${esc(U.gain)}</em>` : '') : '';
+const cloud = s => `<svg class="cloud" viewBox="0 0 120 50" aria-hidden="true" style="${s}"><path d="M20 44a14 14 0 0 1 2-28 22 22 0 0 1 41-6 18 18 0 0 1 28 10 12 12 0 0 1 6 24Z"/></svg>`;
+const squig = '<svg class="squig" viewBox="0 0 310 225" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><path d="M30 36q12-22 22 0t22 0 22 0M150 40c0-22 34-20 30 4-4 20-40 12-32-12 8-22 48-18 46 12M236 22q26 4 14 22t14 26M284 40l8 8M216 92q22-24 26 0t24-4M282 100q-20 14 0 28"/></svg>';
+const nereye = (id, sec) => `<select id="${id}" aria-label="${tx('Hangi ada')}"><option value="">${tx('Günlük (kendi adası)')}</option>${D.goals.map(g => `<option value="${esc(g.id)}" ${sec === g.id ? 'selected' : ''}>${tx('{0} adası', esc(g.name))}</option>`).join('')}</select>`;
+// Küçük çizgi simgeler (düğmelerde). İ(ad) svg döndürür.
+const SIMGE = { duzenle: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="M14 6l4 4"/>', degistir: '<path d="M4 9a8 8 0 0 1 14-4l2 2M20 4v3h-3M20 15a8 8 0 0 1-14 4l-2-2M4 20v-3h3"/>', cikar: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v6M13.5 11v6"/>', ekle: '<path d="M12 5v14M5 12h14"/>', ok: '<path d="M8 10l4 4 4-4"/>', gorev: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', program: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/>', notlar: '<path d="M6 3h9l4 4v14H6Z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>', claude: '<path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8M8 12h5"/>', gecmis: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>', bilgi: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', eksi: '<path d="M5 12h14"/>', kapat: '<path d="M6 6l12 12M18 6L6 18"/>', sol: '<path d="M15 5l-7 7 7 7"/>', sag: '<path d="M9 5l7 7-7 7"/>', arti: '<path d="M12 5v14M5 12h14"/>', tik: '<path d="M5 12.5l4.5 4.5L19 7"/>', tekrar: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>', nokta: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', oncelik: '<path d="M6 19v-4M12 19v-9M18 19V5"/>', bayrak: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', ev: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>', planla: '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3Z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9Z"/>' };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Dikte düğmesi: tarayıcının ses tanımasıyla yazdırır (Claude kullanmaz). Desteklenmeyen tarayıcıda görünmez.
+const mik = id => SR ? `<button type="button" class="ib mik" data-a="dikte" data-v="${id}" title="${tx('Sesle yaz')}" aria-label="${tx('Sesle yaz')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : '';
+let DIKTE = null;
+const İ = ad => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SIMGE[ad]}</svg>`;
+const ikDugme = (ad, eylem, v, etiket, cls = '') => `<button class="ib ${cls}" data-a="${eylem}" data-v="${esc(v)}" title="${esc(etiket)}" aria-label="${esc(etiket)}">${İ(ad)}</button>`;
+const saat = m => m < 60 ? tx('{0} dakika', m) : m % 60 ? tx('{0} saat {1} dakika', Math.floor(m / 60), m % 60) : m === 60 ? tx('1 saat') : tx('{0} saat', m / 60);
+
+// Ana sayfanın sağ sütunu: her konudan sırayla, en fazla 3 haber.
+function oneCikan() {
+  const bas = `<section class="card stack oc"><div class="row sb"><h2>${tx('Öne çıkan haberler')}</h2>`;
+  if (!D.topics.length) return `${bas}</div><p class="soft">${tx('Takip etmek istediğin konuları ekle, haberleri burada görürsün.')}</p><div><button data-a="scr" data-v="haber">${tx('Konu ekle')}</button></div></section>`;
+  const K = (U.haber?.konular || []).filter(k => D.topics.includes(k.konu) && k.haber?.length), L = [];
+  for (let s = 0; L.length < 3 && K.some(k => k.haber[s]); s++) for (const k of K) if (k.haber[s] && L.length < 3) L.push({ ...k.haber[s], konu: k.konu });
+  return `${bas}<button class="lite" data-a="scr" data-v="haber">${tx('Tümü')}</button></div>${L.map(x => `<a class="hb" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><b class="hbt">${esc(x.ad)}</b><span class="small soft">${[x.konu, x.kaynak].filter(Boolean).map(esc).join(' · ')}</span></a>`).join('') || `<p class="soft">${tx(U.haber ? 'Son iki haftada bu konularda haber bulunamadı.' : 'Haberler getiriliyor…')}</p>`}</section>`;
+}
+// Bugün bu hedefte kaç görev var: her görev bir yıldız, biten soluk. Claude kullanmaz; bugünün planından okunur.
+const hedefBugun = g => bugun().tasks.filter(t => t.g === g.id);
+// Kritik: hedef tarihi 14 gün içinde ve bitmemiş, ya da ilerleme geçen sürenin belirgin gerisinde.
+const kritik = g => { if (g.tur === 'aliskanlik' || !g.due) return false; const kalan = fark(U.today, g.due), top = Math.max(1, fark(g.basla || U.today, g.due)), gecen = Math.min(1, Math.max(0, fark(g.basla || U.today, U.today) / top)); return prog(g) < 1 && ((kalan >= 0 && kalan <= 14) || prog(g) + 0.2 < gecen); };
+const yildiz = g => { const L = hedefBugun(g); if (!L.length) return ''; const k = kritik(g) && L.some(t => !t.done), G4 = L.slice(0, 4);
+  return `<span class="gy${k ? ' kritik' : ''}" title="${esc(tx('Bugün {0} görev', L.length) + (k ? ' · ' + tx('Kritik') : '') + ': ' + L.map(t => t.t).join(', '))}">${G4.map(t => `<i class="${t.done ? 'ok' : ''}">★</i>`).join('')}${L.length > 4 ? `<b>+${L.length - 4}</b>` : ''}</span>`; };
+// Ana sayfada adaya basınca kısa hedef penceresi
+const hedefPopIc = g => { const m = siradaki(g), L = hedefBugun(g), y = Math.round(prog(g) * 100);
+  return `<div class="stack hpopi"><div class="row sb"><h2>${esc(g.name)}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>
+  <p class="small soft" style="margin:0">${[esc(g.aim), g.tur === 'aliskanlik' ? tx('Alışkanlık') : g.due ? tx('Hedef tarih: {0}', uzun(g.due).split(',')[0]) : ''].filter(Boolean).join(' · ')}</p>
+  ${g.tur === 'aliskanlik' ? '' : `<div><div class="row sb small"><b>${m ? esc(m.t) : tx('Tüm eşikler tamam')}</b><span class="soft">${m ? `${m.done}/${m.total} · ` : ''}%${y}</span></div>${bar(m ? m.done : 1, m ? m.total : 1)}</div>`}
+  ${kritik(g) ? `<p class="small kritikm" style="margin:0">★ ${tx('Bu hedef kritik: tarihe az kaldı ya da plandan geride.')}</p>` : ''}
+  <div><h3 style="margin:0 0 6px">${tx('Bugün')}</h3>${L.length ? `<div class="hpl">${L.map(t => `<div class="hpt${t.done ? ' ok' : ''}"><span aria-hidden="true">${t.done ? İ('tik') : '★'}</span><span>${esc(t.t)}</span><span class="soft">${t.min} ${tx('dk')}</span></div>`).join('')}</div>` : `<p class="small soft" style="margin:0">${tx('Bugünün planında bu hedeften görev yok.')}</p>`}</div>
+  <div class="row"><button class="pri" data-a="goal" data-v="${esc(g.id)}">${tx('Hedefi aç')}</button><button class="lite" data-a="tumhedef">${tx('Tüm hedefler')}</button></div></div>`; };
+function garden() {
+  const gunluk = bugun().tasks.filter(t => !gorevAda(t));
+  return `<section class="garden" aria-label="${tx('Adaların')}">${cloud('left:31%;top:7%')}${cloud('')}<div class="row sb rel"><span class="row"><span class="pill">${uzun(U.today)}</span>${genelSeri() ? `<button type="button" class="pill seripill" data-a="scr" data-v="ozet" title="${tx('{0} günlük serin var. En uzun serin {1} gün. Özeti aç', genelSeri(), enUzunSeri())}" aria-label="${tx('{0} günlük serin var. En uzun serin {1} gün. Özeti aç', genelSeri(), enUzunSeri())}">${ALEV}${genelSeri()}</button>` : ''}${yeniSurumVar() ? `<button type="button" class="pill yenipill" data-a="yenisurum" title="${tx('Kurmak için tıkla')}">${İ('tekrar')}${tx('Yeni sürüm: {0}', esc(localStorage.getItem('hedef-yeni')))}</button>` : ''}</span><span class="row"><button class="pill pillb" data-a="scr" data-v="hedef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/></svg>${tx('Hedefler')}</button><span class="pill">${tx('Seviye {0}', Math.floor(D.xp / 10) + 1)}<span class="meter"><i style="width:${D.xp % 10 * 10}%"></i></span></span></span></div>
+  <div class="trees" style="--n:${Math.min(6, Math.max(3, D.goals.length))}">${D.goals.map(g => `<button class="isle" data-a="hpop" data-v="${esc(g.id)}">${pop(g.id)}${seriRozet(g)}${yildiz(g)}<div class="${U.pop === g.id ? 'pop' : ''}">${art(g)}</div><b>${esc(g.name)}</b>${segs(g)}</button>`).join('')}</div>
+  ${gunluk.length ? `<div class="rel"><div class="daily" style="--n:${Math.min(6, Math.max(3, D.goals.length))}">${gunluk.map(t => `<button type="button" class="isle" data-a="gbilgi" data-v="${esc(t.id)}" title="${esc(t.t)}" aria-label="${esc(tx('Ayrıntılar ve notlar'))}: ${esc(t.t)}">${pop(t.id)}<span class="bugi" title="${tx('Bugünün adası')}" aria-label="${tx('Bugünün adası')}"></span><div class="${U.pop === t.id ? 'pop' : ''}">${ART('ada', gunlukTur(t.t), t.done ? 1 : 0, 0, t.id)}</div><span class="dn">${esc(t.t)}</span></button>`).join('')}</div></div>` : ''}</section>`;
+}
+function takvim() {
+  const pzt = ekle(U.today, -((dt(U.today).getDay() + 6) % 7) + U.hafta * 7), gunler = [...Array(7)].map((_, i) => ekle(pzt, i));
+  return `<section class="card next cal"><div class="row sb"><h2>${U.hafta === 0 ? tx('Bu hafta') : U.hafta === 1 ? tx('Gelecek hafta') : tx('{0} haftası', kisa(pzt))}</h2><div class="row"><button class="ic" data-a="hafta" data-v="-1" aria-label="${tx('Önceki hafta')}">${İ('sol')}</button><button class="ic" data-a="hafta" data-v="1" aria-label="${tx('Sonraki hafta')}">${İ('sag')}</button></div></div>
+  ${gunler.map(d => { const L = D.plans.filter(p => planVar(p, d)).sort((a, b) => (a.saat || '99').localeCompare(b.saat || '99')), acik = U.calAc === d, G2 = acik ? L : L.slice(0, 2); return `<div class="cd ${d === U.today ? 'now' : ''}"><span class="dd"><b>${dt(d).getDate()}</b><span>${GK[dt(d).getDay()]}</span></span><div class="cl">${G2.map(p => `<button class="ev" draggable="true" data-a="plan" data-v="${p.id}|${d}" title="${tx('Bugünün planına eklemek için görevlerin üstüne sürükle')}">${p.haftalik ? '<span class="tk" aria-label="' + tx('Tekrarlanan') + '">' + İ('tekrar') + '</span>' : ''}${p.saat ? `<b>${esc(p.saat)}</b> ` : ''}${esc(p.t)}</button>`).join('')}${L.length > 2 ? `<button class="evd" data-a="calac" data-v="${d}">${acik ? tx('Daha az') : tx('+{0} daha', L.length - 2)}</button>` : ''}</div><button class="ic" data-a="yeniplan" data-v="${d}" aria-label="${tx('{0} için plan ekle', kisa(d))}">${İ('arti')}</button></div>`; }).join('')}</section>`;
+}
+
+/* ---------- ekranlar ---------- */
+const V = {
+  bugun() {
+    const d = bugun(), sum = d.tasks.reduce((a, t) => a + t.min, 0), done = d.tasks.filter(t => t.done).length, hepsi = done && done === d.tasks.length;
+    const cevap = P.rapor?.bolum.filter(b => /kritik|acil|işlem/i.test(b.baslik) && !/acil olmayan/i.test(b.baslik)).reduce((a, b) => a + b.kayit.filter(k => k.ad || k.link.length).length, 0) || 0;
+    const esik = D.goals.map(g => [g, siradaki(g)]).filter(x => x[1]).sort((a, b) => b[1].done / b[1].total - a[1].done / a[1].total).slice(0, 3);
+    return `<div class="bento"><div class="col">${garden()}${D.goals.length ? '' : bosKart()}${haftaKarti()}${d.oneriler?.length ? `<section class="card stack"><div><h2>${tx('Günlüğünü okudum, sana sormak istediklerim var')}</h2></div>${d.oneriler.map(o => `<div class="soru"><div>${esc(o.soru)}<div class="small soft">${esc(oneriOzet(o))}</div></div><div class="row"><button class="pri" data-a="onyap" data-v="${o.id}">${tx('Yapalım')}</button><button data-a="onred" data-v="${o.id}">${tx('Geçelim')}</button></div></div>`).join('')}</section>` : ''}<section class="card stack plan${U.onayli ? ' onayli' : ''}" id="planb"><div class="pbas"><div class="pbas-s"><span class="ipop"><button class="ib" aria-label="${tx('Plan bilgisi')}" aria-describedby="pbilgi">${İ('bilgi')}</button><span class="ipop-ic" id="pbilgi" role="tooltip">${d.ok ? `<span>${tx('{0} görevden {1} tanesi bitti.', d.tasks.length, done)}</span>` : d.budget ? `<span>${tx('Plan toplam {0} dakika', sum)}${sum > d.budget ? tx(', ayırdığın süreyi {0} dakika aşıyor', sum - d.budget) : sum < d.budget ? tx(', {0} dakikan boşta', d.budget - sum) : tx(', vaktine tam sığıyor')}.</span>` : `<span>${tx('Süreni ayarlayıp Bugünü planla düğmesine bas; hedeflerine göre bir plan önereyim.')}</span>`}${d.ozet && !PL.bekle ? `<span>${esc(d.ozet)}</span>` : ''}</span></span><h1>${tx(d.ok ? 'Bugünün planı' : 'Bugün ne kadar vaktin var?')}</h1></div>${d.ok ? '' : `<div class="row psure"><span class="small soft">${tx('Çalışma süren')}</span><div class="adim2" role="group" aria-label="${tx('Çalışma süren')}">${ikDugme('eksi', 'sure', '-1', tx('Azalt'))}<span class="adim2-d" aria-live="polite" title="${d.budget ? saat(d.budget) : ''}">${d.budget ? (d.budget < 60 ? tx('{0}dk', d.budget) : d.budget % 60 ? tx('{0}sa {1}dk', Math.floor(d.budget / 60), d.budget % 60) : tx('{0}sa', d.budget / 60)) : tx('Seç')}</span>${ikDugme('ekle', 'sure', '1', tx('Artır'))}</div><button class="pri ikm" data-a="gunplanla" ${PL.bekle ? 'disabled' : ''}>${İ('planla')}${tx('Bugünü planla')}</button></div>`}</div>
+    ${PL.bekle ? `<div class="row bek" role="status"><span>${tx(U.durum.claude === false ? 'Plan hazırlanıyor…' : 'Claude son yaptıklarına bakıp bugünü planlıyor…')}</span><button class="lite" data-a="hizli">${tx('Beklemeden öner')}</button></div>` : ''}${PL.hata && !d.ok ? `<p class="err">${esc(PL.hata)}</p>` : ''}${d.uyari && G(d.uyari.hedef) && !PL.bekle ? `<div class="row bek"><span><b>${esc(G(d.uyari.hedef).name)}:</b> ${esc(d.uyari.metin)}</span><button class="lite" data-a="konus" data-v="${esc(d.uyari.hedef)}">${tx('Claude ile konuş')}</button></div>` : ''}
+    ${hepsi && d.ok ? `<p class="fin" role="status"><b>${tx('Bugünün bütün görevlerini bitirdin, tebrikler!')}</b> ${tx('Günün geri kalanı senin.')}</p>` : ''}
+    <div>${[...d.tasks].sort(oncSira).map(t => {
+      if (U.edit === t.id && !d.ok) return `<div class="task"><form class="edit" id="editf"><label>${tx('Görev')}<input id="et" value="${esc(t.t)}" maxlength="140" required></label><label>${tx('Dakika')}<input id="em" type="number" min="5" max="600" value="${t.min}" required></label><label class="wide">${tx('Ada')}${nereye('eg', t.g)}</label><button class="pri">${tx('Kaydet')}</button><button type="button" data-a="noedit">${tx('Vazgeç')}</button></form></div>`;
+      const nS = gNotlar(t).length, bilgi = ikDugme('notlar', 'gbilgi', t.id, nS ? tx('Ayrıntılar ve notlar ({0})', nS) : tx('Ayrıntılar ve notlar'), 'not' + (nS ? ' notlu' : ''));
+      const eylem = t.done ? `<div class="row ibs">${bilgi}</div>` : d.ok ? `<div class="row ibs">${zDugme(t)}${U.durum.claude === false ? '' : ikDugme('claude', 'gkonus', t.id, tx('Bu görev hakkında Claude ile konuş'), 'gkon')}${bilgi}</div>` : `<div class="row ibs">${oncDugme(t)}${bilgi}<details class="tmenu"><summary class="ib" title="${tx('Diğer işlemler')}" aria-label="${tx('Diğer işlemler')}">${İ('nokta')}</summary><div class="tmenu-ic" role="menu"><button role="menuitem" data-a="doedit" data-v="${esc(t.id)}">${İ('duzenle')}${tx('Düzenle')}</button>${U.durum.claude === false ? '' : `<button role="menuitem" data-a="chat" data-v="${esc(t.id)}">${İ('degistir')}${tx('Claude ile değiştir')}</button>`}<button role="menuitem" class="tehlike" data-a="drop" data-v="${esc(t.id)}">${İ('cikar')}${tx('Plandan çıkar')}</button></div></details></div>`;
+      return `<div class="task ${t.done ? 'done' : ''}${t.onc ? ' onc' + (t.onc > 0 ? 'y' : 'd') : ''}" data-tid="${esc(t.id)}">${d.ok || t.done ? `<button class="ck" data-a="check" data-v="${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.t)}: ${tx('bitti')}">${t.done ? İ('tik') : ''}</button>` : '<span></span>'}<div><div class="t">${esc(t.t)}</div><div class="small soft">${d.ok && !t.done && t.id === siraIlk(d) ? `<span class="sirada">${tx('Sırada')}</span> · ` : ''}${t.onc > 0 ? `<span class="oncet">${tx('Öncelikli')}</span> · ` : t.onc < 0 ? `${tx('Düşük öncelik')} · ` : ''}${t.saat ? `<b>${esc(t.saat)}</b> · ` : ''}${gorevAda(t) ? esc(G(t.g).name) : tx('Günlük|ada')} · ${t.min} ${tx('dk')}${t.gercek ? ` (${tx('{0} dk çalıştın', t.gercek)})` : ''}${t.done && t.res ? ` · <span class="res">${esc(t.res)}</span>` : ''}</div>${nS ? `<div class="small gnot">${esc(gNotlar(t).at(-1).x || tx('Fotoğraf'))}${nS > 1 ? ` <span class="soft">(+${nS - 1})</span>` : ''}</div>` : ''}${U.not === t.id ? `<form id="notf" class="nf" data-id="${t.id}"><input id="nt" value="${esc(t.not)}" maxlength="300" aria-label="${tx('Nasıl gitti?')}" placeholder="${tx('Örneğin: 4. bölüm bitti, son kısım zorladı')}"><button class="pri">${tx('Kaydet')}</button><button type="button" data-a="notkapa">${tx('Vazgeç')}</button></form>` : ''}</div>${eylem}</div>`;
+    }).join('')}</div>
+    <form class="addf" id="addf"><span class="mikw"><input id="addt" value="${esc(U.add.t)}" placeholder="${tx('Görev ekle')}" aria-label="${tx('Görev ekle')}" maxlength="140" required>${mik('addt')}</span>${nereye('addw', U.add.w)}<span class="mn"><input id="addm" type="number" min="5" max="600" value="${U.add.min}" aria-label="${tx('Kaç dakika')}" required> ${tx('dk')}</span><button>${tx('Ekle')}</button></form>
+    ${d.ok ? `<div><button data-a="planac">${tx('Planı düzenle')}</button></div>` : d.tasks.length && !PL.bekle ? `<div><button class="pri" data-a="ok">${tx('Bu planı onayla')}</button></div>` : ''}</section></div>
+    <aside class="col">${hizliGoster('takvim') ? takvim() : ''}${hizliGoster('posta') ? `<section class="card mail">${squig}<h2>Sabah postası</h2><p>${P.rapor ? cevap ? `${cevap} konu senden işlem bekliyor.` : 'Acil bir şey yok.' : P.bagli ? 'Henüz rapor gelmedi.' : 'Gmail henüz bağlı değil.'}</p><button data-a="scr" data-v="posta">${P.rapor || P.bagli ? 'Raporu oku' : 'Bağla'}</button></section>` : ''}
+    ${hizliGoster('haber') ? oneCikan() : ''}${hizliEk()}<button type="button" class="lite hizlib ikm" data-a="hizliduz">${İ('duzenle')}${tx('Hızlı erişimi düzenle')}</button></aside></div>`;
+  },
+  hedef() {
+    const g = U.goal && G(U.goal);
+    if (g) {
+      const m = siradaki(g), al = g.tur === 'aliskanlik', cv = U.durum.claude !== false;
+      const sekmeler = [['notlar', 'Notlar'], ['gorev', 'Görevler'], ...(al ? [] : [['program', 'Çalışma programı']]), ...(cv ? [['claude', 'Claude ve hafıza']] : []), ['gecmis', 'Geçmiş']], SK = { gorev: 'gorev', program: 'program', notlar: 'notlar', claude: 'claude', gecmis: 'gecmis' };
+      if (!sekmeler.some(([k]) => k === U.htab)) U.htab = 'gorev';
+      const p = k => `class="card stack hp" data-p="${k}"${U.htab === k ? '' : ' hidden'}`;
+      return `<div class="stack hdet"><section class="card hbas"><div class="hbas-y"><div class="row sb geriler"><span class="row geribas"><button class="geri" data-a="back">${İ('bayrak')}${tx('Tüm hedefler')}</button><button type="button" class="bugunb" data-a="bugundon">${İ('ev')}${tx('Bugüne dön')}</button></span>${U.hpop ? `<button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button>` : ''}</div><div class="row sb"><h1>${esc(g.name)}</h1><button class="hduz ikm" data-a="hedefduz" data-v="${esc(g.id)}">${İ('duzenle')}${tx('Hedefi düzenle')}</button></div><p class="soft">${esc(g.aim)}${g.aim ? '. ' : ''}${al ? `${tx('Alışkanlık')}: ${alisMetin(g)}` : tx('Hedef tarih: {0}', uzun(g.due).split(',')[0])}${hedefSeri(g) ? ` <span class="pill seri">${ALEV}${tx('{0} gün seri', hedefSeri(g))}</span>` : ''}</p>
+      <div>${g.ms.map(m => `<div class="ms"><div><b>${esc(m.t)}</b><span class="row"><button class="ic" data-a="adim" data-v="${m.id}|-1" aria-label="${esc(m.t)}: ${tx('bir azalt')}" ${m.done ? '' : 'disabled'}>−</button><span class="soft say">${m.done}/${m.total}</span><button class="ic" data-a="adim" data-v="${m.id}|1" aria-label="${esc(m.t)}: ${tx('bir artır')}" ${m.done < m.total ? '' : 'disabled'}>+</button></span></div>${bar(m.done, m.total)}</div>`).join('')}</div></div><div class="hbas-r">${art(g)}</div></section>
+      <div class="row chips hsek" role="tablist">${sekmeler.map(([k, x]) => `<button role="tab" data-a="htab" data-v="${k}" aria-selected="${U.htab === k}" aria-pressed="${U.htab === k}" class="ikm">${İ(SK[k])}${tx(x)}${k === 'notlar' && g.notlar?.length ? ` <span class="say2">${g.notlar.length}</span>` : ''}</button>`).join('')}</div>
+      <section ${p('gorev')}>      ${m?.manual ? `<p class="small soft">${tx('Bu hedefte günlük görevler sayacı artırmaz. Bir tanesini tamamen bitirince + düğmesine bas.')}</p>` : ''}
+      ${g.tur === 'aliskanlik' ? (m ? `<p class="small soft">${tx('Seçtiğin günlerde "{0}" Bugün sayfana kendiliğinden gelir. Her yaptığın gün adan biraz daha büyür.', esc(g.al.t))}</p>` : `<p class="fin">${tx('66 günü tamamladın. Alışkanlık artık senin; görevler gelmeye devam eder.')}</p>`) : m ? `<h2>${tx('"{0}" için önerilecek görevler', esc(m.t))}</h2><div>${m.tasks.map((t, i) => `<div class="task"><span></span><span>${esc(t.t)} <span class="soft small">${t.min} ${tx('dk')}</span></span>${ikDugme('cikar', 'sablonsil', `${m.id}|${i}`, tx('Çıkar'), 'tehlike')}</div>`).join('') || `<p class="soft">${tx('Henüz öneri yok.')}</p>`}</div><form class="addf kisa" id="sabf" data-m="${m.id}"><input id="sbt" placeholder="${tx('Yeni görev önerisi')}" aria-label="${tx('Yeni görev önerisi')}" maxlength="140" required><span class="mn"><input id="sbm" type="number" min="5" max="600" value="30" aria-label="${tx('Kaç dakika')}" required> ${tx('dk')}</span><button>${tx('Ekle')}</button></form>` : `<p class="fin">${tx('Bu hedefin bütün eşiklerini geçtin.')}</p>`}</section>
+      ${al ? '' : `<section ${p('program')} id="hprog">${programIc(g)}</section>`}
+      <section ${p('notlar')} id="hnot">${notIc(g)}</section>
+      ${cv ? `<div class="hp hikili" data-p="claude"${U.htab === 'claude' ? '' : ' hidden'}><section class="card stack" id="hsoh">${hsIc(g)}</section><section class="card stack" id="hhaf">${hafIc(g)}</section></div>` : ''}
+      <section ${p('gecmis')} id="hgec">${gecIc(g)}</section></div>`;
+    }
+    return `<div class="stack"><div class="row geriler"><button class="geri" data-a="scr" data-v="bugun">${İ('ev')}${tx('Bugüne dön')}</button></div><div class="row sb"><h1>${tx('Hedeflerin')}</h1><button class="pri" data-a="hedefduz">${tx('Yeni hedef ekle')}</button></div><div class="goals">${D.goals.map(g => `<button class="goalc" data-a="goal" data-v="${esc(g.id)}"><div class="pic">${art(g)}${seriRozet(g)}</div><div><h2>${esc(g.name)}</h2><span class="small soft">${esc(g.aim)}${g.aim ? '. ' : ''}${g.tur === 'aliskanlik' ? alisMetin(g) : `${kisa(g.due)} ${g.due.slice(0, 4)}`}</span></div><div>${segs(g)}</div></button>`).join('') || `<p class="soft">${tx('Henüz hedef yok. Sağ üstten ilk hedefini ekle.')}</p>`}</div></div>`;
+  },
+  posta() {
+    const r = P.rapor, gunu = r?.tarih ? iso(new Date(r.tarih)) : null;
+    return `<div class="bento"><section class="card stack"><div><h1>Sabah postası</h1><p class="soft">${r ? (gunu === U.today ? 'Bugünün raporu' : gunu ? `Son rapor: ${kisa(gunu)}` : 'Son rapor') : tx('Gmail’i bağlayınca raporun burada görünecek.')}</p></div>
+    ${r ? r.bolum.map(b => `<div><h2>${esc(b.baslik)}</h2>${b.kayit.map(k => { const ad = (k.ad || k.not).slice(0, 140), ekli = bugun().tasks.some(t => t.t === ad); return k.ad || k.link.length ? `<div class="letter"><span class="av" aria-hidden="true">${esc([...(k.ad || k.link[0]?.ad || '?')][0])}</span><div><b>${esc(k.ad)}</b>${k.not ? `<div class="soft">${esc(k.not)}</div>` : ''}<div class="row small">${k.link.filter(l => /^https?:\/\//i.test(l.u)).map(l => `<a class="ml" href="${esc(l.u)}" target="_blank" rel="noopener noreferrer">${esc(l.ad)}</a>`).join('')}</div></div>${ad ? ekli ? `<button class="lite ikm planda" data-a="mailcikar" data-v="${esc(ad)}" title="Plandan çıkar">✓ Planda <span aria-hidden="true">✕</span></button>` : `<button class="lite ikm" data-a="mailtask" data-v="${esc(ad)}">${İ('ekle')}Göreve ekle</button>` : ''}</div>` : `<p class="soft">${esc(k.not)}</p>`; }).join('')}</div>`).join('') : ''}</section>
+    <aside class="col">${postaRehber()}<section class="card next stack">${P.bagli ? `<h2>Gmail bağlı</h2><p class="small soft">${esc(P.kullanici)}<br>${P.kontrol ? `Son kontrol: ${new Date(P.kontrol).toLocaleTimeString(DIL, { hour: '2-digit', minute: '2-digit' })}` : ''}. Rapor günde bir kez, saat ${esc(U.durum.saat)} olunca alınır.</p>${P.hata ? `<p class="err">${esc(P.hata)}</p>` : ''}<div class="row"><button class="pri" data-a="postabak">Şimdi kontrol et</button><button data-a="postacik">Bağlantıyı kaldır</button></div>`
+      : `<h2>Gmail'i bağla</h2><ol class="small"><li>Google hesabında <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noopener noreferrer">iki adımlı doğrulamayı</a> aç.</li><li><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Uygulama şifreleri</a> sayfasında yeni bir şifre oluştur.</li><li>16 harfli şifreyi buraya yaz.</li></ol><details class="small"><summary>"Aradığınız ayar hesabınızda kullanılamıyor" mu diyor?</summary><p>En sık nedeni iki adımlı doğrulamanın kapalı olması. Açıp sayfayı yenile. Açıksa sağ üstten doğru hesapta olduğuna bak. Yalnızca güvenlik anahtarı kullanan, Gelişmiş Koruma açık olan ya da iş ve okul hesaplarında bu ayar hiç çıkmayabilir. O durumda raporu aşağıdan elle yapıştır.</p></details><form class="stack" id="hesf"><div><label for="hk">Gmail adresin</label><input id="hk" type="email" autocomplete="off" required></div><div><label for="hs">Uygulama şifresi</label><input id="hs" type="password" autocomplete="off" required></div><p class="err" id="hese" hidden></p><div><button class="pri">Bağla</button></div></form><p class="small soft">Uygulama şifresi posta kutunun tamamına erişim verir. Bu uygulama yalnızca "Gmail Öncelik Raporu" konulu, kendinden gelen maili okur. Şifre bu bilgisayarda şifreli saklanır; Google sayfasından istediğin zaman iptal edebilirsin.</p>`}</section>
+    <section class="card"><details><summary>Raporu elle yapıştır</summary><form class="stack" id="yapf" style="margin-top:12px"><textarea id="yap" aria-label="Rapor metni" placeholder="Raporun tamamını buraya yapıştır" required></textarea><p class="err" id="yape" hidden></p><div><button>Göster</button></div></form></details></section></aside></div>`;
+  },
+  takvim() {
+    const b = dt(U.today), ilk = new Date(b.getFullYear(), b.getMonth() + U.ay, 1, 12), bas = ekle(iso(ilk), -((ilk.getDay() + 6) % 7)), son = new Date(ilk.getFullYear(), ilk.getMonth() + 1, 0, 12), hafta = Math.ceil((fark(bas, iso(son)) + 1) / 7), sec = U.gunSec || U.today;
+    const gunun = d => D.plans.filter(p => planVar(p, d)).sort((a, b) => (a.saat || '99').localeCompare(b.saat || '99')), bitis = d => D.goals.filter(g => g.due === d), L = gunun(sec), yap = (D.days[sec]?.tasks || []).filter(t => t.done), kalan = sec === U.today ? bugun().tasks.filter(t => !t.done && !t.planId) : [];
+    return `<div class="bento"><section class="card stack"><div class="row sb"><h1>${AY[ilk.getMonth()]} ${ilk.getFullYear()}</h1><div class="row"><button class="ic" data-a="ay" data-v="-1" aria-label="${tx('Önceki ay')}">‹</button><button data-a="ay" data-v="0">${tx('Bugün')}</button><button class="ic" data-a="ay" data-v="1" aria-label="${tx('Sonraki ay')}">›</button></div></div>
+    <div class="ayg"><div class="ayb" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 0].map(i => `<span>${GK[i]}</span>`).join('')}</div>${[...Array(hafta * 7)].map((_, i) => { const d = ekle(bas, i), P_ = gunun(d), H = bitis(d), n = P_.length + H.length, ay = dt(d).getMonth() === ilk.getMonth(); return `<button class="ayc ${ay ? '' : 'dis'} ${d === U.today ? 'now' : ''}" data-a="gunsec" data-v="${d}" aria-pressed="${d === sec}" aria-label="${uzun(d)}${n ? ', ' + tx('{0} plan', n) : ''}"><b>${dt(d).getDate()}</b>${H.map(g => `<span class="ce bit">${tx('{0} hedefi', esc(g.name))}</span>`).join('')}${P_.slice(0, n > 3 ? 2 : 3).map(p => `<span class="ce">${p.saat ? p.saat + ' ' : ''}${esc(p.t)}</span>`).join('')}${n > 3 ? `<span class="small soft">+${tx('{0} plan', P_.length - 2)}</span>` : ''}</button>`; }).join('')}</div></section>
+    <aside class="card next stack"><div><h2>${uzun(sec).split(', ')[1]}</h2><p class="soft">${uzun(sec).split(', ')[0]}</p></div>${bitis(sec).map(g => `<p>${tx('<b>{0}</b> hedefinin son günü', esc(g.name))}</p>`).join('')}
+    ${L.length ? `<div class="cl">${L.map(p => `<button class="ev" data-a="plan" data-v="${p.id}|${sec}"><b>${esc(p.t)}</b><br><span class="small soft">${[p.saat, `${p.min} ${tx('dk')}`, p.g && G(p.g)?.name, p.haftalik && tx('her hafta')].filter(Boolean).map(esc).join(', ')}</span></button>`).join('')}</div>` : `<p class="soft">${tx('Bu gün için plan yok.')}</p>`}
+    <div><button class="pri" data-a="yeniplan" data-v="${sec}">${tx('Plan ekle')}</button></div>
+    ${kalan.length ? `<div><h3>${tx('Bugünün diğer görevleri')}</h3>${kalan.map(t => `<div class="small">${esc(t.t)} <span class="soft">${t.min} ${tx('dk')}</span></div>`).join('')}</div>` : ''}${yap.length ? `<div><h3>${tx('Bitirdiklerin')}</h3>${yap.map(t => `<div class="small">✓ ${esc(t.t)}</div>`).join('')}</div>` : ''}</aside></div>`;
+  },
+  haber() {
+    const h = U.haber || { konular: [] };
+    return `<div class="stack"><section class="card stack"><div class="row sb"><h1>${tx('Haberler')}</h1>${D.topics.length ? `<button data-a="haberyenile">${tx('Şimdi yenile')}</button>` : ''}</div><p class="soft">${D.topics.length ? tx('Her gün {0} olunca yenilenir', esc(U.durum.saat)) + (h.zaman ? '. ' + tx('Son yenileme: {0}', `${kisa(iso(new Date(h.zaman)))} ${new Date(h.zaman).toLocaleTimeString(DIL, { hour: '2-digit', minute: '2-digit' })}`) : '') + '.' : tx('Takip etmek istediğin konuları ekle, haberleri her gün {0} olunca gelsin.', esc(U.durum.saat))}</p>
+    ${D.topics.length ? `<div class="row">${D.topics.map(t => `<button class="lite" data-a="konusil" data-v="${esc(t)}" aria-label="${tx('{0} konusunu çıkar', esc(t))}">${esc(t)} ✕</button>`).join('')}</div>` : ''}<form class="addf kn2" id="konuf"><input id="kn" placeholder="${tx('Konu, kişi ya da site (örneğin fotoğrafçılık ya da bbc.com/turkce)')}" aria-label="${tx('Yeni konu')}" maxlength="200" required><button>${tx('Ekle')}</button></form></section>
+    <div class="haberg">${D.topics.map(t => { const k = h.konular.find(k => k.konu === t); return `<section class="card"><h2>${esc(t)}</h2>${k?.hata ? `<p class="err">${esc(tx(k.hata))}</p>` : ''}${k ? k.haber.map(x => `<a class="hb" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.ad)}<span class="small soft">${[x.kaynak, x.t && kisa(iso(new Date(x.t)))].filter(Boolean).map(esc).join(', ')}</span></a>`).join('') || (k.hata ? '' : `<p class="soft">${tx('Son iki haftada bu konuda haber bulunamadı.')}</p>`) : `<p class="soft">${tx('Haberler getiriliyor…')}</p>`}</section>`; }).join('')}</div></div>`;
+  },
+  gunluk() {
+    const g = U.jday || U.today, j = D.journal[g] || { note: '', q: ['', '', ''], photos: [] };
+    const eski = [...Object.entries(D.journal).filter(([k, v]) => (k !== g || U.jkayit === g) && (v.note || v.q.some(Boolean) || v.photos.length)).map(([k, v]) => ({ d: k, v })), ...D.notes.map(n => ({ d: n.d, n }))].sort((a, b) => b.d.localeCompare(a.d));
+    return `<div class="bento iki"><section class="card stack"><div class="row sb"><h1>${g === U.today ? tx('Bugünün sayfası') : uzun(g).split(',')[0]}</h1>${g === U.today ? '' : `<button class="lite" data-a="jgun">${tx('Bugüne dön')}</button>`}</div><div><label for="note">${tx('Serbest not')}</label><textarea id="note" style="min-height:160px" placeholder="${tx('Aklında ne varsa')}">${esc(j.note)}</textarea></div>${SORU.map((q, i) => `<div><label for="q${i}">${q}</label><input id="q${i}" value="${esc(j.q[i])}"></div>`).join('')}
+    <div><h3 style="margin-bottom:10px">${tx('Fotoğraflar')}</h3><div class="photos">${j.photos.map(f => `<div class="ph"><a href="/foto/${esc(f)}" target="_blank"><img src="/foto/${esc(f)}" alt="${tx('Eklediğin fotoğraf')}"></a><button class="ic" data-a="fotosil" data-v="${esc(f)}" aria-label="${tx('Fotoğrafı sayfadan çıkar')}">${İ('kapat')}</button></div>`).join('')}<label>${tx('Çizim ya da fotoğraf ekle')}<input type="file" id="ph" accept="image/png,image/jpeg,image/webp,image/gif" multiple></label></div></div><div class="row sb"><p class="small soft" style="flex:1 1 260px">${tx('Yazdıkların kendiliğinden kaydedilir.')}${U.durum.claude === false ? '' : ' ' + tx('Claude yazdıklarına yalnızca sen Şimdi baksın dediğinde bakar; bir şey değiştirmeden önce Bugün sayfasında sana sorar.')}</p><span class="row">${U.durum.claude === false ? '' : `<button class="lite" data-a="sabahsimdi">${tx('Şimdi baksın')}</button>`}<button class="pri" data-a="jtamam">${tx('Tamam')}</button></span></div></section>
+    <aside class="card next"><h2>${tx('Önceki sayfalar')}</h2>${eski.map(({ d, v, n }) => n ? `<article class="entry"><h3>${kisa(d)}<span class="tag">${tx('Eşik: {0}', esc(n.tag))}</span><button class="ic jsil" data-a="jsil" data-v="n|${esc(n.id)}" aria-label="${tx('Notu sil')}">${İ('kapat')}</button></h3><p>${esc(n.x)}</p></article>` : `<article class="entry${d === g ? ' yeni' : ''}" ${d === g ? 'id="jyeni"' : ''}><h3><button class="quiet" data-a="jgun" data-v="${d}">${d === U.today ? tx('Bugün') : kisa(d)}</button>${v.photos.length ? `<span class="tag">${tx('{0} fotoğraf', v.photos.length)}</span>` : ''}<button class="ic jsil" data-a="jsil" data-v="j|${d}" aria-label="${tx('Sayfayı sil')}">${İ('kapat')}</button></h3><p>${esc([v.note, ...v.q.map((x, i) => x && `${SORU[i]} ${x}`)].filter(Boolean).join('\n').slice(0, 320))}</p></article>`).join('') || `<p class="soft" style="margin-top:8px">${tx('Yazdığın sayfalar ve eşik notların burada birikecek.')}</p>`}</aside></div>`;
+  }
+};
+const SORU = ['Bugün ne öğrendim?', 'Ne zorladı?', 'Yarın ilk işim ne?'].map(s => tx(s));
+const NAV = { bugun: [tx('Bugün'), '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/>'], takvim: [tx('Takvim'), '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ozet: [tx('Özet'), '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>'], posta: [tx('Posta'), '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>'], haber: [tx('Haberler'), '<path d="M4 5h13v14H6a2 2 0 0 1-2-2ZM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h3"/>'], gunluk: [tx('Günlük'), '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6ZM6 3v18M10 8h5M10 12h5"/>'] };
+
+const AY_SVG = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>', GUNES_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>';
+const temaDugme = () => { const k = document.documentElement.dataset.tema === 'koyu'; return `<button data-a="tema"><svg viewBox="0 0 24 24" aria-hidden="true">${k ? GUNES_SVG : AY_SVG}</svg>${tx(k ? 'Açık' : 'Koyu')}</button>`; };
+const bosKart = () => `<section class="card stack"><h2>${tx('Henüz bir hedefin yok')}</h2><p class="soft">${tx('İlk hedefini ekle; her hedef bir ada olur ve çalıştıkça büyür.')}</p><div><button class="pri" data-a="hedefduz">${tx('İlk hedefini ekle')}</button></div></section>`;
+function draw() {
+  if (U.scr === 'posta' && !U.durum.posta) U.scr = 'bugun';
+  $('#nav').innerHTML = Object.entries(NAV).filter(([k]) => k !== 'posta' || U.durum.posta).map(([k, [v, ic]]) => `<button data-a="scr" data-v="${k}" ${U.scr === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${v}</button>`).join('') + '<button data-a="kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>' + tx('Ayarlar') + '</button>';
+  $('#main').innerHTML = V[U.scr](); hsKaydir();
+  if (U.anim) { const u = $(`[data-s="${U.anim[0]}"]`); if (u) { const w = u.style.width; u.style.transition = 'none'; u.style.width = U.anim[1] + '%'; u.offsetWidth; u.style.transition = ''; u.style.width = w; } U.anim = null; }
+  if (U.pop && U.scr === 'bugun') $('.garden').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (U.hpop && $('#dlg').open && $('#dlg').classList.contains('hpopw')) hpopCiz();
+  seciliGorev();
+}
+let tt; const toast = x => { const e = $('#toast'); e.classList.remove('eylem'); e.textContent = tx(x); e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2800); };
+const pencere = (html, cls = '') => { const w = $('#dlg'); w.className = cls; w.innerHTML = `<div class="dic">${html}</div>`; if (!w.open) w.showModal(); return w; };
+
+/* ---------- eylemler ---------- */
+function ilerle(g, m, n) { // bir eşiği n adım oynatır; gerçekleşen değişimi döndürür
+  const e = m.done; m.done = Math.min(m.total, Math.max(0, m.done + n));
+  if (m.done > e) { U.pop = g.id; U.gain = m.done === m.total ? tx('{0} tamam!', m.t) : `${m.t} ${m.done}/${m.total}`; U.anim = [m.id, e / m.total * 100]; if (m.done === m.total) setTimeout(() => { if (m.done === m.total && !$('#dlg').open) esik(g, m); }, 2600); }
+  return m.done - e;
+}
+function esik(g, m) { pencere(`<form id="esf" class="stack" data-t="${esc(m.t)}"><h2>${tx('Bir eşiği geçtin: {0}', esc(m.t))}</h2><p class="soft">${tx('{0} için buraya kadar neler yaptın, neler öğrendin?', esc(g.name))}</p><textarea id="est" aria-label="${tx('Eşik notu')}" style="min-height:130px"></textarea><div class="row"><button class="pri">${tx('Günlüğe kaydet')}</button><button type="button" data-a="close">${tx('Şimdi değil')}</button></div></form>`); }
+const TEKRAR_GUN = [1, 2, 3, 4, 5, 6, 0];
+function tekrarAlani(p) { const tur = !p?.haftalik ? 'yok' : planGunleri(p).length === 7 ? 'gun' : p.gunler?.length > 1 ? 'gunler' : 'hafta', sec = p?.haftalik ? planGunleri(p) : [];
+  return `<div><label for="ptek">${tx('Tekrar')}</label><select id="ptek">${[['yok', 'Tekrarlama'], ['gun', 'Her gün'], ['hafta', 'Her hafta aynı gün'], ['gunler', 'Haftanın belli günleri']].map(([v, l]) => `<option value="${v}" ${tur === v ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select>
+  <div class="tgun row" ${tur === 'gunler' ? '' : 'hidden'}>${TEKRAR_GUN.map(g => `<label class="tg"><input type="checkbox" class="ptg" value="${g}" ${sec.includes(g) ? 'checked' : ''}><span>${GK[g]}</span></label>`).join('')}</div></div>`; }
+function planPencere(p, d) {
+  pencere(`<form id="planf" class="stack" data-id="${p?.id || ''}" data-d="${d}"><div class="row sb"><h2>${tx(p ? 'Planı düzenle' : 'Takvime plan ekle')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>${p ? `<button type="button" class="lite bugunekle" data-a="planbugun" data-v="${esc(p.id)}">${İ('ev')}${tx('Bugünün planına ekle')}</button>` : ''}<div><label for="pt">${tx('Ne yapacaksın?')}</label><span class="mikw"><input id="pt" value="${esc(p?.t)}" maxlength="140" required>${mik('pt')}</span></div><div class="iki2"><div><label for="pd">${tx('Gün')}</label><input id="pd" type="date" value="${p && !p.haftalik ? p.date : d}" required></div><div><label for="ps">${tx('Saat (istersen)')}</label><input id="ps" type="time" value="${esc(p?.saat)}"></div><div><label for="pm">${tx('Süre (dakika)')}</label><input id="pm" type="number" min="5" max="600" value="${p?.min || 60}" required></div><div><label for="pg">${tx('Ada')}</label>${nereye('pg', p?.g)}</div></div>${tekrarAlani(p)}<div class="row"><button class="pri">${tx('Kaydet')}</button>${p ? `${p.haftalik ? `<button type="button" data-a="planatla" data-v="${p.id}|${d}">${tx('Sadece bu günü çıkar')}</button>` : ''}<button type="button" data-a="plansil" data-v="${p.id}">${tx(p.haftalik ? 'Hepsini sil' : 'Sil')}</button>` : ''}</div></form>`);
+}
+const msSatir = m => `<div class="msr" data-id="${m?.id || ''}"><input class="mt" value="${esc(m?.t)}" placeholder="${tx('Eşiğin adı')}" aria-label="${tx('Eşiğin adı')}" maxlength="80" required><input class="mx" type="number" min="1" max="999" value="${m?.total || 10}" aria-label="${tx('Kaç adım')}" required><button type="button" class="ic" data-a="mssil" aria-label="${tx('Eşiği çıkar')}">${İ('kapat')}</button></div>`;
+function hedefPencere(g) {
+  const al = g?.tur === 'aliskanlik', a = g?.al || { t: '', min: 20, gunler: [1, 2, 3, 4, 5, 6, 7] }, sohbetli = !!g && U.durum.claude !== false;
+  pencere(`${sohbetli ? '<div class="duzgrid">' : ''}<form id="hedf" class="stack" data-id="${esc(g?.id)}" data-tur="${al ? 'aliskanlik' : 'hedef'}"><div class="row sb"><h2>${tx(g ? (al ? 'Alışkanlığı düzenle' : 'Hedefi düzenle') : 'Yeni hedef ekle')}</h2>${sohbetli ? '' : `<button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button>`}</div>
+  ${g ? '' : `<div class="row chips"><button type="button" data-a="htur" data-v="hedef" aria-pressed="true">${tx('Hedef')}</button><button type="button" data-a="htur" data-v="aliskanlik" aria-pressed="false">${tx('Alışkanlık')}</button></div><p class="small soft hedefalan" style="margin:-6px 0 0">${tx('Tarihi ve ara eşikleri olan bir hedef: dil öğrenmek, sınava hazırlanmak, maraton.')}</p><p class="small soft alalan" style="margin:-6px 0 0">${tx('Bitişi olmayan, belli günlerde tekrarlanan bir iş: kitap okumak, yürüyüş, meditasyon.')}</p>`}
+  <div><label for="hn">${tx('Adı')}</label><input id="hn" value="${esc(g?.name)}" maxlength="24" required></div><div class="iki2"><div><label for="ha">${tx('Kısa açıklama')}</label><input id="ha" value="${esc(g?.aim)}" maxlength="60"></div><div class="hedefalan"><label for="hd">${tx('Hedef tarih')}</label><input id="hd" type="date" value="${g?.due || ekle(U.today, 180)}" required></div></div><div><label for="hada">${tx('Ada')}</label><select id="hada">${Object.entries(ADA_TURU).map(([k, v]) => `<option value="${k}"${(g?.art || 'diger') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+  <div class="alalan stack"><div class="iki2"><div><label for="alt">${tx('Her seferinde ne yapacaksın?')}</label><input id="alt" value="${esc(a.t)}" maxlength="140" placeholder="${tx('Örneğin: 20 sayfa kitap oku')}" required></div><div><label for="alm">${tx('Süre (dakika)')}</label><input id="alm" type="number" min="5" max="600" value="${a.min}" required></div></div><div><label>${tx('Hangi günler?')}</label><div class="row">${[1, 2, 3, 4, 5, 6, 7].map(i => `<label class="gunc"><input type="checkbox" class="alg" value="${i}" ${a.gunler.includes(i) ? 'checked' : ''}>${GK[i % 7]}</label>`).join('')}</div></div><p class="small soft">${tx('Seçtiğin günlerde Bugün sayfana kendiliğinden gelir. Adası ilk 66 günde büyür; serini Özet ekranında görürsün.')}</p></div>
+  <div class="hedefalan"><label>${tx('Eşikler ve adım sayıları')}</label><p class="small soft" style="margin:-4px 0 8px">${tx('Bir adım, bu hedefte bitirdiğin bir görevdir. Örneğin 8 hafta, haftada 3 gün: 24 adım.')}</p><div id="msl">${(g?.ms || [null]).map(msSatir).join('')}</div><button type="button" class="lite" data-a="msekle">${tx('Eşik ekle')}</button></div><div class="row"><button class="pri">${tx('Kaydet')}</button>${g ? `<button type="button" data-a="hedefsil" data-v="${esc(g.id)}">${tx(al ? 'Alışkanlığı sil' : 'Hedefi sil')}</button>` : ''}</div></form>${sohbetli ? `<section class="duzsoh stack" data-g="${esc(g.id)}"><div class="row sb duzsb"><span class="small soft">${tx('Değişiklikleri Claude ile konuşabilirsin; şimdiye kadar yaptıklarına bakar.')}</span><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><div class="stack duzic">${hsIc(g)}</div></section></div>` : ''}`, sohbetli ? 'duzw' : '');
+  turAyarla(); if (sohbetli) hsKaydir();
+}
+const SESSIZ = new Set(['close', 'chat', 'say', 'pick', 'plan', 'yeniplan', 'hedefduz', 'msekle', 'mssil', 'kapat', 'kapatevet', 'kur', 'sabahsimdi', 'haberyenile', 'postabak', 'postacik', 'hedefsil', 'pgun', 'pbol', 'pvazgec', 'pyeni', 'pkaldir']); // kendi çizimini yapan ya da ekranı değiştirmeyenler
+const A = {
+  tema: () => temaSec(document.documentElement.dataset.tema === 'koyu' ? 'acik' : 'koyu'),
+  scr: v => { if ($('#dlg').open) { U.hpop = null; $('#dlg').close(); } U.scr = v; U.goal = null; U.jday = null; U.edit = null; scrollTo(0, 0); }, back: () => { if (hpopAcik()) { U.hpop = null; $('#dlg').close(); U.scr = 'hedef'; scrollTo(0, 0); } U.goal = null; }, goal: v => { if ($('#dlg').open) $('#dlg').close(); U.scr = 'hedef'; U.goal = v; U.htab = 'notlar'; scrollTo(0, 0); },
+  budget: v => { bugun().budget = +v; save(); }, hizli: () => { PL.no++; PL.bekle = false; oner(); save(); },
+  notac: v => U.not = v, notkapa: () => U.not = null, konus: v => { const u = bugun().uyari; U.scr = 'hedef'; U.goal = v; hs(v).taslak ||= `${u?.metin || ''} ${tx('Planı buna göre birlikte güncelleyelim.')}`.trim(); scrollTo(0, 0); },
+  hafsil: v => { const g = G(U.goal); g.hafiza = g.hafiza.filter(h => h.id !== v); save(); }, ok: () => { bugun().ok = true; U.edit = null; save(); U.onayli = true; setTimeout(() => { U.onayli = false; document.querySelector('.onayli')?.classList.remove('onayli'); }, 1600); toast(tx('Plan hazır, kolay gelsin')); }, planac: () => { bugun().ok = false; save(); },
+  doedit: v => U.edit = v, noedit: () => U.edit = null,
+  drop: v => { const d = bugun(), t = T(v); if (t.planId) d.dropped.push(t.planId); if (t.prog) d.dropped.push(`p:${t.prog.k}:${t.prog.i}`); if (t.al) d.dropped.push('a:' + t.g); if (t.oneri) (d.istemedi ??= []).push(t.t); d.tasks = d.tasks.filter(x => x !== t); save(); },
+  check: v => {
+    const t = T(v), g = gorevAda(t) && G(t.g); t.done = !t.done; const pm = progMadde(t); if (pm) pm.ok = t.done; D.xp = Math.max(0, D.xp + (t.done ? 1 : -1)); if (t.done && notAktar(t)) toast(tx('Notların {0} hedefinin Notlar sekmesine eklendi', g.name)); save();
+    if (!t.done) { const m = g && t.adim && g.ms.find(m => m.id === t.adim.m); if (m) m.done = Math.max(0, m.done - t.adim.n); if (g && t.adim) g.last = t.adim.last; t.adim = null; t.res = ''; return toast('Geri alındı'); }
+    if (!g) { U.pop = t.id; U.gain = tx('Bitti!'); return; }
+    const m = siradaki(g), son = g.last; g.last = U.today; t.adim = { m: null, n: 0, last: son };
+    if (!m) { U.pop = g.id; U.gain = tx('Bitti!'); return; }
+    if (m.manual) { U.pop = g.id; U.gain = tx('Bugünkü payın tamam'); return; }
+    const e = m.done, n = ilerle(g, m, 1); t.adim = { m: m.id, n, last: son }; t.res = `${m.t}: ${e}/${m.total} → ${m.done}/${m.total}`;
+  },
+  adim: v => { const [id, n] = v.split('|'), g = G(U.goal), m = g.ms.find(m => m.id === id); const y = ilerle(g, m, +n); if (y) { const e = (g.elle ??= []).find(e => e.d === U.today && e.m === id); if (e) e.n += y; else g.elle.push({ d: U.today, m: id, t: m.t, n: y }); g.elle = g.elle.filter(e => e.n).slice(-200); } if (+n > 0) g.last = U.today; U.pop = null; save(); },
+  sablonsil: v => { const [id, i] = v.split('|'); G(U.goal).ms.find(m => m.id === id).tasks.splice(+i, 1); save(); },
+  hssor: v => { hsSor(U.goal, v); }, hsuygula: v => { hsUygula(v); if (document.querySelector(`#dlg[open] .duzsoh[data-g="${v}"]`)) hedefPencere(G(v)); }, hsgeri: () => hsGeri(), hsred: v => { delete G(v).oneri; G(v).sohbet.push({ not: 1, x: 'Öneriden vazgeçildi' }); save(); }, hstemiz: v => { const g = G(v); delete g.sohbet; delete g.oneri; hs(v).hata = ''; save(); },
+  onyap: v => oneriYap(v), onred: v => { const d = bugun(); d.oneriler = d.oneriler.filter(o => o.id !== v); save(); },
+  sabahsimdi: async (_, b) => { b.disabled = true; b.textContent = tx('Bakıyor…'); try { const n = await sabahBak(true); if (n > 0) { U.scr = 'bugun'; scrollTo(0, 0); } else toast(n === 'yok' ? 'Son bakıştan beri yeni bir yazı yok' : 'Değiştirmem gereken bir şey bulamadım'); } catch (e) { toast(e.message); } draw(); },
+  haberyenile: async (_, b) => { b.disabled = true; b.textContent = tx('Yenileniyor…'); await haberAl(true); draw(); },
+  ay: v => { U.ay = +v ? U.ay + +v : 0; if (!+v) U.gunSec = null; }, gunsec: v => U.gunSec = v,
+  calac: v => { U.calAc = U.calAc === v ? null : v; },
+  hafta: v => U.hafta += +v, plan: v => { const [id, d] = v.split('|'); planPencere(D.plans.find(p => p.id === id), d); }, yeniplan: v => planPencere(null, v),
+  plansil: v => { D.plans = D.plans.filter(p => p.id !== v); planEsle(); save(); $('#dlg').close(); }, planatla: v => { const [id, d] = v.split('|'), p = D.plans.find(p => p.id === id); (p.atla ??= []).push(d); planEsle(); save(); $('#dlg').close(); },
+  hedefduz: v => hedefPencere(v && G(v)), msekle: () => { $('#msl').insertAdjacentHTML('beforeend', msSatir()); $('#msl').lastElementChild.firstElementChild.focus(); }, mssil: (_, b) => { if ($('#msl').children.length > 1) b.closest('.msr').remove(); else toast('En az bir eşik kalmalı'); },
+  hedefsil: v => pencere(`<div class="stack"><h2>${tx('{0} silinsin mi?', esc(G(v).name))}</h2><p class="soft">${tx('Adası, eşikleri ve ilerlemesi kaldırılır. Günlük notların kalır.')}</p><div class="row"><button class="pri" data-a="hedefsilevet" data-v="${esc(v)}">${tx('Hedefi sil')}</button><button data-a="close">${tx('Vazgeç')}</button></div></div>`),
+  hedefsilevet: v => { D.goals = D.goals.filter(g => g.id !== v); D.plans.forEach(p => { if (p.g === v) p.g = null; }); bugun().tasks = bugun().tasks.filter(t => t.g !== v || t.done || t.sabit); U.goal = null; planEsle(); save(); $('#dlg').close(); },
+  mailcikar: v => { const d = bugun(); d.tasks = d.tasks.filter(t => t.t !== v || t.done); save(); toast('Plandan çıkarıldı'); },
+  mailtask: v => { bugun().tasks.push({ id: uid(), sabit: true, g: null, t: v, min: 15, why: 'Postadan geldi', eklendi: saatSimdi(), posta: postaKaydi(v) }); tasma(); save(); toast('Bugünün planına eklendi'); },
+  postabak: async (_, b) => { b.disabled = true; b.textContent = 'Bakılıyor…'; try { P = await api('posta/kontrol', { body: {} }); } catch (e) { toast(e.message); } draw(); },
+  postacik: async () => { try { P = await api('posta/cikar', { body: {} }); toast('Gmail bağlantısı kaldırıldı'); } catch (e) { toast(e.message); } draw(); },
+  konusil: v => { D.topics = D.topics.filter(t => t !== v); save(); if (U.haber) U.haber.konular = U.haber.konular.filter(k => k.konu !== v); }, jgun: v => { U.jday = v || null; U.jkayit = null; scrollTo(0, 0); },
+  fotosil: v => { sayfa().photos = sayfa().photos.filter(f => f !== v); save(); },
+  pgun: v => { const s = PS(U.goal), n = +v; s.metin = $('#pgm')?.value ?? s.metin; s.gunler = s.gunler.includes(n) ? (s.gunler.length > 1 ? s.gunler.filter(x => x !== n) : s.gunler) : [...s.gunler, n].sort(); progCiz(U.goal); },
+  pbol: v => programBolIste(U.goal, v), pvazgec: () => { Object.assign(PS(U.goal), { taslak: null, yeni: false }); progCiz(U.goal); }, pyeni: () => { PS(U.goal).yeni = true; progCiz(U.goal); }, puygula: () => programUygula(U.goal),
+  pkaldir: () => pencere(`<div class="stack"><h2>${tx('Program kaldırılsın mı?')}</h2><p class="soft">${tx('Bugün sayfasına program görevi gelmez. Hedefin, eşikleri ve bitirdiğin görevler kalır.')}</p><div class="row"><button class="pri" data-a="pkaldirevet">${tx('Programı kaldır')}</button><button data-a="close">${tx('Vazgeç')}</button></div></div>`),
+  pkaldirevet: () => { const g = G(U.goal); delete g.program; bugun().tasks = bugun().tasks.filter(t => !(t.prog && t.g === g.id && !t.done)); save(); $('#dlg').close(); },
+  close: () => $('#dlg').close(), chat: v => sohbetAc(v), say: v => soyle(v), pick: v => sec(+v),
+  kapat: async v => {
+    try { U.durum = await api('durum'); } catch { } const u = U.durum, tk = n => n >= 1000 ? Math.round(n / 1000) + (DIL === 'en' ? 'k' : ' bin') : n, tema = temaSecili();
+    U.atab = typeof v === 'string' && v ? v : 'genel'; const sek = k => U.atab === k ? '' : ' hidden';
+    pencere(`<div class="ayarlar"><div class="row sb"><h2>${tx('Ayarlar')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><div class="row chips ayt">${[['genel', 'Genel'], ['telefon', 'Telefon'], ['veri', 'Yedek'], ['uyg', 'Uygulama']].map(([k, x]) => `<button type="button" data-a="atab" data-v="${k}" aria-pressed="${U.atab === k}">${tx(x)}</button>`).join('')}</div><form id="ayarf" class="stack ayp" data-p="genel"${sek('genel')}><div class="iki2"><div><label for="adil">${tx('Dil')}</label><select id="adil"><option value="tr"${DIL === 'tr' ? ' selected' : ''}>Türkçe</option><option value="en"${DIL === 'en' ? ' selected' : ''}>English</option></select></div><div><label>${tx('Görünüm')}</label><div class="row chips seg">${[['sistem', 'Bilgisayara göre'], ['acik', 'Açık'], ['koyu', 'Koyu']].map(([k, x]) => `<button type="button" data-a="temasec" data-v="${k}" aria-pressed="${tema === k}">${tx(x)}</button>`).join('')}</div></div><div><label for="as">${tx('Günlük kontrol saati')}</label><input id="as" type="time" value="${esc(u.saat)}" required></div><div><label for="aaks">${tx('Akşam hatırlatma saati')}</label><input id="aaks" type="time" value="${esc(u.aksam || '20:00')}" required></div><div><label for="al">${tx('Claude için günlük istek sınırı')}</label><input id="al" type="number" min="1" max="500" value="${u.sinir}" required></div><label class="cb" style="align-self:end"><input type="checkbox" id="abil" ${u.bildirim !== false ? 'checked' : ''}> ${tx('Bildirimleri göster')}</label></div>${u.claude === false ? `<p class="small soft">${tx('Claude Code bu bilgisayarda bulunamadı. Uygulama yapay zekasız çalışıyor: günlük planı kendisi hazırlıyor. Claude Code kurulursa planlama sohbetleri de açılır.')}</p>` : `<p class="small soft">${tx('Kendiliğinden yalnızca haberler ve posta günde bir kez bu saatte alınır; bilgisayar kapalıysa uygulamayı açınca yapılır. Günü planlama, günlüğe bakma ve diğer Claude işleri yalnızca sen düğmeye basınca çalışır. Yalnızca Claude istekleri kullanım hakkından harcar.')}</p><p class="small">${tx('Claude bugün {0} istek, {1} token kullandı. Son yedi günde {2} istek, {3} token.', u.bugun.n, tk(u.bugun.token), u.hafta.n, tk(u.hafta.token))}</p>`}<div class="row"><button class="pri">${tx('Kaydet')}</button></div></form><div class="ayp" data-p="telefon"${sek('telefon')}>${telefonBolum(u)}</div><div class="ayp stack" data-p="veri"${sek('veri')}>${yedekBolum(u)}${u.notlar ? `<p class="small soft">${tx('Hedef notların ve ilerlemen ayrıca şurada: {0}', esc(u.notlar))}</p>` : ''}</div><div class="ayp stack" data-p="uyg"${sek('uyg')}>${surumBolum(u)}<div class="stack"><h3>${tx('Tanıtım turu')}</h3><p class="small soft">${tx('Uygulamanın bütün bölümlerini adım adım gösterir.')}</p><div><button data-a="turac">${tx('Turu yeniden göster')}</button></div></div><div class="stack"><h3>${tx('Bilgisayara kurulum')}</h3>${kurulum ? `<p class="small soft">${tx('Kendi simgesiyle görev çubuğunda durması için uygulamayı bilgisayara kur.')}</p><div><button data-a="kur">${tx('Bilgisayara kur')}</button></div>` : u.pwa ? `<p class="small">${tx('Uygulama bilgisayarına kurulu ✓')}</p><p class="small soft">${tx('Görev çubuğuna sabitlemek için uygulama açıkken görev çubuğundaki simgesine sağ tıklayıp Görev çubuğuna sabitle de. Eskiden sabitlediğin Edge simgesini kaldırabilirsin.')}</p>` : matchMedia('(display-mode: standalone)').matches ? `<p class="small">${tx('Uygulama bilgisayarına kurulu ✓')}</p>` : `<p class="small soft">${tx('Kur düğmesi görünmüyorsa: Edge adres çubuğunun sağındaki Uygulamayı yükle simgesine bas. Uygulama zaten kuruluysa edge://apps sayfasından açabilir, Başlat menüsüne sabitleyebilirsin.')}</p>`}</div><div class="stack"><h3>${tx('Kapatma')}</h3><p class="small soft">${tx('Pencereyi kapatınca uygulama arka planda kalır ve kontrollerini sürdürür. Tamamen kapatırsan masaüstündeki Hedef Adaları kısayoluyla yeniden açarsın.')}</p><div><button data-a="kapatevet">${tx('Uygulamayı tamamen kapat')}</button></div></div></div></div>`, 'genis');
+  },
+  kur: async () => { const k = kurulum; kurulum = null; $('#dlg').close(); await k?.prompt(); },
+  kapatevet: async () => { await kaydet(); if (bekliyor) return toast('Önce kayıt sorununu çözelim'); await api('kapat', { body: {} }).catch(() => {}); document.body.innerHTML = '<p style="padding:40px">' + tx('Uygulama kapandı. Bu pencereyi kapatabilirsin.') + '</p>'; }
+};
+let kurulum = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurulum = e; }); addEventListener('appinstalled', () => { kurulum = null; toast('Kuruldu. Artık görev çubuğuna sabitleyebilirsin.'); });
+async function haberAl(yenile) { try { U.haber = await api('haber' + (yenile ? '/yenile' : ''), yenile ? { body: {} } : {}); } catch (e) { if (yenile) toast(e.message); } }
+async function sabahKontrol() { const n = await sabahBak(); if (n > 0) { if (!mesgul() && U.scr === 'bugun') draw(); toast('Günlüğünden birkaç önerim var, Bugün sayfasına bak'); } }
+const sayfa = () => D.journal[U.jday || U.today] ??= { note: '', q: ['', '', ''], photos: [] };
+
+/* ---------- hedefi Claude ile konuşma ---------- */
+const HS = {}; // hedef id -> { bekle, taslak, hata }
+const hs = id => HS[id] ??= { bekle: false, taslak: '', hata: '' };
+const HSORU = ['Bana haftalık bir çalışma düzeni kur', 'Eşikler gerçekçi mi, birlikte bakalım', 'Bu tarihe yetişir miyim?'].map(s => tx(s));
+const haftaGunu = d => (dt(d).getDay() + 6) % 7 + 1, haftalikPlan = id => D.plans.filter(p => p.g === id && p.haftalik).sort((a, b) => haftaGunu(a.date) - haftaGunu(b.date) || (a.saat || '').localeCompare(b.saat || ''));
+function hsIc(g) {
+  const h = hs(g.id), L = g.sohbet || [];
+  if (U.durum.claude === false) return `<h2>${tx('Bu hedefi Claude ile konuş')}</h2><p class="soft">${tx('Claude Code bu bilgisayarda kurulu olmadığı için planlama sohbeti kapalı. Kurarsan burada Claude ile haftalık düzen kurabilirsin.')}</p>`;
+  return `<div class="row sb"><h2>${tx('Bu hedefi Claude ile konuş')}</h2>${L.length ? `<button class="lite" data-a="hstemiz" data-v="${esc(g.id)}" ${h.bekle ? 'disabled' : ''}>${tx('Sohbeti temizle')}</button>` : ''}</div>
+  ${L.length ? `<div class="log hlog" aria-live="polite">${L.map(m => m.not ? `<p class="small soft hnot">${esc(tx(m.x))}</p>` : `<div class="msg ${m.me ? 'me' : ''}">${esc(m.x)}</div>`).join('')}${h.bekle ? `<div class="msg soft">${tx('Düşünüyor, yarım dakika kadar sürebilir…')}</div>` : ''}</div>` : `<p class="soft">${tx('Çalışma düzenini, eşikleri ve günlük görevleri birlikte planlayın. Önerdiği değişiklikler sen onaylayınca uygulanır.')}</p><div class="row">${HSORU.map(c => `<button class="lite" data-a="hssor" data-v="${c}">${c}</button>`).join('')}</div>`}
+  ${h.hata ? `<p class="err">${esc(h.hata)}</p>` : ''}${L.length && !h.bekle && !g.oneri ? `<div class="row"><button class="lite" data-a="hssor" data-v="${tx('Son yaptıklarıma bak, planı şimdiki durumuma göre güncelle')}">${tx('Planı son duruma göre güncelle')}</button></div>` : ''}${g.oneri && !h.bekle ? oneriKart(g, g.oneri) : ''}${U.geri?.id === g.id ? `<div class="row"><span class="res">${tx('Plan uygulandı.')}</span><button class="lite" data-a="hsgeri">${tx('Geri al')}</button></div>` : ''}
+  <form id="hsf" class="hsf" data-g="${esc(g.id)}"><textarea id="hsi" rows="2" aria-label="${tx("Claude'a mesajın")}" placeholder="${tx('Örneğin: Haftada dört gün, günde 45 dakika çalışabilirim')}" maxlength="3000" required>${esc(h.taslak)}</textarea><button class="pri" ${h.bekle ? 'disabled' : ''}>${tx('Gönder')}</button></form>`;
+}
+const ekle_ = (e, x) => Math.max(0, Math.min((e?.done || 0) + (x.ek || 0), x.total));
+function oneriKart(g, o) {
+  const dk = L => L.map(t => `${esc(t.t)} (${t.min} ${tx('dk')})`).join(', '), giden = o.ms ? g.ms.filter(m => !o.ms.some(x => x.id === m.id)) : [];
+  return `<div class="oneri"><h3>${tx('Önerilen değişiklikler')}</h3>
+  ${o.due && o.due !== g.due ? `<p>${tx('Hedef tarih')}: ${uzun(g.due).split(',')[0]} → <b>${uzun(o.due).split(',')[0]}</b></p>` : ''}${o.aim && o.aim !== g.aim ? `<p>${tx('Açıklama')}: <b>${esc(o.aim)}</b></p>` : ''}
+  ${o.ms ? `<div><b>${tx('Eşikler')}</b><ul>${o.ms.map(x => { const e = g.ms.find(m => m.id === x.id); return `<li>${esc(x.t)}, ${e && e.total !== x.total ? `${e.total} → ${x.total}` : x.total} ${tx('adım')}${x.ek ? `, ${tx('ilerleme')} ${e?.done || 0} → <b>${ekle_(e, x)}</b>` : ''}${e ? '' : ` <span class="tag">${tx('Yeni')}</span>`}${x.tasks.length ? `<div class="small soft">${dk(x.tasks)}</div>` : ''}</li>`; }).join('')}${giden.map(m => `<li><s>${esc(m.t)}</s> <span class="tag">${tx('Silinecek')}${m.done ? ', ' + tx('{0} adım ilerlemesiyle', m.done) : ''}</span></li>`).join('')}</ul></div>` : ''}
+  ${o.hafta ? `<div><b>${tx('Haftalık takvim')}</b>${haftalikPlan(g.id).length ? `<div class="small soft">${tx('Bu hedefin şimdiki haftalık planlarının yerine geçer.')}</div>` : ''}<ul>${[...o.hafta].sort((a, b) => a.gun - b.gun || a.saat.localeCompare(b.saat)).map(p => `<li>${GUN[p.gun % 7]}${p.saat ? ' ' + p.saat : ''}: ${esc(p.t)}, ${p.min} ${tx('dk')}</li>`).join('') || `<li>${tx('Haftalık planlar kaldırılacak')}</li>`}</ul></div>` : ''}
+  ${o.bugun ? `<div><b>${tx('Bugüne eklenecek')}</b><ul>${o.bugun.map(t => `<li>${esc(t.t)}, ${t.min} ${tx('dk')}</li>`).join('')}</ul></div>` : ''}
+  <div class="row"><button class="pri" data-a="hsuygula" data-v="${esc(g.id)}">${tx('Uygula')}</button><button data-a="hsred" data-v="${esc(g.id)}">${tx('Vazgeç')}</button></div></div>`;
+}
+const hsiEl = () => document.querySelector('#dlg[open] #hsi') || $('#hsi');
+const hsKap = id => document.querySelector(`#dlg[open] .duzsoh[data-g="${id}"] .duzic`) || (U.hpop === id && document.querySelector('#dlg[open].hpopw #hsoh')) || (U.scr === 'hedef' && U.goal === id ? $('#hsoh') : null);
+function hsCiz(id) {
+  const k = hsKap(id), g = G(id); if (!k || !g) return;
+  const odak = document.activeElement?.id === 'hsi', yer = hsiEl()?.selectionStart; k.innerHTML = hsIc(g);
+  if (odak) { hsiEl().focus({ preventScroll: true }); hsiEl().setSelectionRange(yer, yer); }
+  if ($('#hhaf') && !$('#hhaf').contains(document.activeElement)) $('#hhaf').innerHTML = hafIc(g);
+  hsKaydir();
+}
+function hafIc(g) {
+  return `<div><h2>${tx('Hafıza')}</h2><p class="small soft">${tx('Claude konuşmalarınızdan ve yaptıklarından not alır, görevleri buna göre seçer. Yanlış olanı düzeltebilir ya da çıkarabilirsin.')}</p></div>
+  <div>${(g.hafiza || []).map(h => U.hafduz === h.id ? `<form class="haf hafd" id="hafdf" data-id="${h.id}"><input id="hfd" value="${esc(h.x)}" maxlength="220" required aria-label="${tx('Notu düzenle')}"><button class="pri">${tx('Kaydet')}</button><button type="button" class="ic" data-a="hafvaz" aria-label="${tx('Vazgeç')}">${İ('kapat')}</button></form>` : `<div class="haf"><span>${esc(h.x)} <span class="small soft">${kisa(h.d)}</span></span><span class="hafb"><button class="ic" data-a="hafduz" data-v="${h.id}" aria-label="${tx('Bu notu düzenle: {0}', esc(h.x))}" title="${tx('Düzenle')}">${İ('duzenle')}</button><button class="ic" data-a="hafsil" data-v="${h.id}" aria-label="${tx('Bu notu çıkar: {0}', esc(h.x))}" title="${tx('Çıkar')}">${İ('kapat')}</button></span></div>`).join('') || `<p class="soft">${tx('Henüz not yok.')}</p>`}</div>
+  <form class="addf kisa" id="haff"><input id="hfx" placeholder="${tx('Claude bilsin istediğin bir şey')}" aria-label="${tx("Claude'un hatırlayacağı not")}" maxlength="220" required><button>${tx('Ekle')}</button></form>`;
+}
+function gecIc(g) {
+  const L = gecmis(g.id, 60).slice(0, 10);
+  return `<h2>${tx('Neler yaptın')}</h2>${L.map(x => `<div class="gec"><b>${kisa(x.d)}</b><div>${x.yapilan.map(t => `<div>✓ ${esc(t.t)}${t.ayrinti ? `, ${esc(tx(t.why))}` : ''} <span class="small soft">${t.min} ${tx('dk')}</span>${t.not ? `<div class="small gnot">${esc(t.not)}</div>` : ''}</div>`).join('')}${x.elle.map(e => `<div>${e.n > 0 ? '+' : ''}${e.n} ${tx('adım')}, ${esc(e.t)}</div>`).join('')}${x.kalan.length ? `<div class="small soft">${tx('Kalan')}: ${x.kalan.map(t => esc(t.t)).join(', ')}</div>` : ''}</div></div>`).join('') || `<p class="soft">${tx('Bu hedefin görevlerini bitirdikçe burada birikecek.')}</p>`}`;
+}
+// Hedefe ait notlar: kullanıcının kendi depoladığı metinler (bağlantılar, özetler, kelime listeleri).
+function notIc(g) {
+  const L = [...(g.notlar || [])].sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+  return `<div><h2>${tx('Notlar')}</h2><p class="small soft">${tx('Bu hedef için sakladığın notlar: kaynaklar, bağlantılar, özetler, kelime listeleri. Yalnız sen görürsün, Claude dokunmaz.')}</p></div>
+  <form id="hnotf" class="stack" data-g="${esc(g.id)}"><textarea id="ntx" rows="3" maxlength="5000" placeholder="${tx('Bir not yaz ya da yapıştır')}" aria-label="${tx('Yeni not')}" required>${esc(U.notTaslak?.[g.id] || '')}</textarea><div><button class="pri">${tx('Notu kaydet')}</button></div></form>
+  <div class="hnotlar">${L.map(n => `<article class="hnotu"><div class="row sb"><span class="small soft">${kisa(n.d)}</span><button class="ic" data-a="notsil" data-v="${esc(n.id)}" aria-label="${tx('Notu sil')}">${İ('kapat')}</button></div>${n.x ? `<p>${esc(n.x)}</p>` : ''}${n.foto ? `<a href="/foto/${esc(n.foto)}" target="_blank"><img class="hnfoto" src="/foto/${esc(n.foto)}" alt="${tx('Not fotoğrafı')}"></a>` : ''}</article>`).join('') || `<p class="soft">${tx('Henüz not yok.')}</p>`}</div>`;
+}
+const hsKaydir = () => document.querySelectorAll('.hlog').forEach(l => { l.scrollTop = l.scrollHeight; });
+function hsGirdi(g) {
+  const plan = p => `${p.haftalik ? tekrarYazi(p) : uzun(p.date)}${p.saat ? ' ' + p.saat : ''}, ${p.min} dk: ${p.t}`, liste = L => L.map(x => '- ' + x).join('\n') || '- yok';
+  return `Bugün: ${uzun(U.today)} (${U.today})
+
+KONUŞULAN HEDEF: ${g.name} | açıklama: ${g.aim || 'yok'} | hedef tarih ${g.due}, ${fark(U.today, g.due)} gün kaldı
+Eşikler:\n${liste(g.ms.map(m => `id=${m.id} | ${m.t} | ${m.done}/${m.total} adım | önerilen görevler: ${m.tasks.map(t => `${t.t} (${t.min} dk)`).join('; ') || 'yok'}`))}
+${g.ms.some(m => m.manual) ? 'Not: Bu hedefte adımı günlük görevler değil, kullanıcının + düğmesi artırır (1 adım = biten 1 kitap). toplam değerlerini buna göre ver.\n' : ''}Hafızandaki notlar:\n${satir(hafizaMetin(g))}
+
+Son günlerde bu hedefte olanlar:\n${satir(gecmisMetin(g.id, 14))}
+
+Bu hedefin haftalık takvimi:\n${liste(haftalikPlan(g.id).map(plan))}
+
+Takvimdeki diğer planlar:\n${liste(D.plans.filter(p => !(p.g === g.id && p.haftalik) && (p.haftalik || (p.date >= U.today && p.date <= ekle(U.today, 21)))).map(plan))}
+Diğer hedefler:\n${liste(D.goals.filter(x => x !== g).map(x => `${x.name} (${x.aim}), hedef tarih ${x.due}`))}
+Bugünün görevleri:\n${liste(bugun().tasks.map(t => `${t.t} (${t.min} dk)`))}
+${g.oneri ? `\nHenüz onaylanmamış son önerin: ${JSON.stringify(g.oneri)}\n` : ''}
+Konuşma:\n${g.sohbet.slice(-12).map(m => `${m.not ? 'Uygulama' : m.me ? 'Kullanıcı' : 'Sen'}: ${m.x}`).join('\n')}`;
+}
+async function hsSor(id, x) {
+  const h = hs(id); let g = G(id); if (h.bekle || !x) return;
+  (g.sohbet ??= []).push({ me: 1, x }); h.bekle = true; h.hata = ''; h.taslak = ''; save(); const girdi = hsGirdi(g); if (hsiEl()) hsiEl().value = ''; hsCiz(id);
+  try {
+    const r = await api('hedefsohbet', { body: { girdi } }); g = G(id);
+    if (g) { (g.sohbet ??= []).push({ x: r.mesaj }); g.sohbet = g.sohbet.slice(-60); if (r.oneri) g.oneri = r.oneri; hafizaYaz(g, r.ekle, r.sil); save(); }
+  } catch (e) { h.hata = e.message; g = G(id); if (g?.sohbet?.at(-1)?.me) { h.taslak ||= g.sohbet.pop().x; save(); } }
+  h.bekle = false; hsCiz(id);
+}
+function hsUygula(id) {
+  const g = G(id), o = g.oneri; if (!o) return;
+  const geri = { id, goal: JSON.stringify(g), plans: JSON.stringify(D.plans), gun: U.today, day: JSON.stringify(bugun()) };
+  if (o.due) g.due = o.due; if (o.aim) g.aim = o.aim;
+  if (o.ms) { const elle = g.ms.some(m => m.manual), kalan = [...g.ms]; g.ms = o.ms.map(x => { const i = kalan.findIndex(m => m.id === x.id), e = i >= 0 ? kalan.splice(i, 1)[0] : { id: uid(), done: 0, ...(elle ? { manual: 1 } : {}) }; return { ...e, t: x.t, total: x.total, done: ekle_(e, x), tasks: x.tasks.length ? x.tasks : e.tasks || [] }; }); }
+  if (o.hafta) {
+    const eski = haftalikPlan(id); D.plans = D.plans.filter(p => !eski.includes(p));
+    for (const p of o.hafta) { const i = eski.findIndex(e => haftaGunu(e.date) === p.gun && e.t === p.t), e = i >= 0 ? eski.splice(i, 1)[0] : { id: uid(), date: ekle(U.today, (p.gun - haftaGunu(U.today) + 7) % 7) }; D.plans.push({ ...e, t: p.t, saat: p.saat, min: p.min, g: id, haftalik: true }); }
+  }
+  // Bugünün henüz yapılmamış önerileri yeni plana göre yenilensin.
+  const d = bugun(); if (!d.ok) d.tasks = d.tasks.filter(t => !(t.oneri && !t.done && t.g === id));
+  for (const t of o.bugun || []) d.tasks.push({ id: uid(), sabit: true, g: id, t: t.t, min: t.min, why: 'Claude ile planladın' });
+  planEsle(); const yenile = !d.ok && d.budget;
+  delete g.oneri; (g.sohbet ??= []).push({ not: 1, x: 'Öneri uygulandı' }); save(); U.geri = geri; toast('Hedefin güncellendi');
+}
+function hsGeri() {
+  const y = U.geri; if (!y) return; const i = D.goals.findIndex(g => g.id === y.id); if (i < 0) return;
+  D.goals[i] = JSON.parse(y.goal); D.plans = JSON.parse(y.plans); if (y.gun === U.today) D.days[y.gun] = JSON.parse(y.day); save(); toast('Geri alındı');
+}
+
+/* ---------- Claude sohbeti ---------- */
+let C = null;
+const HAZIR = ['Yorgunum, daha kolay bir şey olsun', 'Daha kısa bir görev istiyorum', 'Bugün başka bir hedefe çalışayım'].map(s => tx(s));
+function sohbetAc(id, mod) { C = { id, mod, log: [{ x: mod === 'konus' ? tx('“{0}” hakkında ne konuşalım? Nasıl yapacağını ya da nereden başlayacağını sorabilirsin; istersen görevi değiştirmeyi de konuşuruz.', T(id).t) : tx('"{0}" yerine ne yapmak istersin? Aklındakini yaz, birlikte karar verelim.', T(id).t) }], opts: [], bekle: false }; sohbetCiz(); }
+const HAZIR_K = ['Nereden başlayayım?', 'Bunu biraz kolaylaştır', 'Bu görevi değiştirmek istiyorum'].map(s => tx(s));
+async function soyle(x) {
+  if (C.bekle) return; const c = C; c.log.push({ me: 1, x }); c.opts = []; c.bekle = true; sohbetCiz();
+  const d = bugun(), t = T(c.id);
+  const girdi = `Bugün: ${uzun(U.today)}
+Hedefler:\n${D.goals.map(g => { const m = siradaki(g); return `- id=${g.id} | ${g.name} (${g.aim}) | hedef tarih ${g.due}, ${fark(U.today, g.due)} gün kaldı | sıradaki eşik: ${m ? `${m.t} ${m.done}/${m.total}` : 'hepsi bitti'}`; }).join('\n')}
+Bugün ayırdığı süre: ${d.budget ? d.budget + ' dakika' : 'belirtmedi'}
+Bugünün planı:\n${d.tasks.map(x => `- ${x.t} (${x.min} dk, ${x.g || 'gunluk'}${x.done ? ', bitti' : ''})${x === t ? '  <-- değiştirmek istediği görev' : ''}`).join('\n')}
+${G(t.g) ? `Bu hedefin notları:\n${satir(hafizaMetin(G(t.g)))}\nBu hedefte son günler:\n${satir(gecmisMetin(t.g, 14))}\n` : ''}Diğer görevler çıkınca bu göreve kalan süre: ${d.budget ? d.budget - d.tasks.reduce((a, x) => a + (x === t ? 0 : x.min), 0) + ' dakika' : 'belirsiz'}
+
+${c.mod === 'konus' ? 'Kullanıcı bu görev hakkında konuşmak istiyor (nasıl yapılır, nereden başlanır, ipucu). Görevi değiştirmek istemedikçe secenekler boş kalsın; sorusuna kısa ve somut cevap ver.\n' : ''}Konuşma:\n${c.log.map(m => `${m.me ? 'Kullanıcı' : 'Sen'}: ${m.x}`).join('\n')}`;
+  try { const r = await api('sohbet', { body: { girdi } }); c.log.push({ x: r.mesaj }); c.opts = r.secenekler; for (const h of r.ekle || []) if (G(h.hedef)) hafizaYaz(G(h.hedef), [h.x]); if (r.ekle?.length) save(); } catch (e) { c.log.push({ x: e.message, err: 1 }); }
+  c.bekle = false; if (C === c && $('#dlg').open && $('#dlg').className === 'chat') sohbetCiz();
+}
+function sohbetCiz() {
+  const taslak = $('#ci')?.value || '';
+  pencere(`<div class="row sb"><h2>${tx('Claude ile konuş')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>${T(C.id) ? `<div class="sgorev small"><span class="soft">${C.mod === 'konus' ? tx('Konuşulan görev') : tx('Değiştirilecek görev')}</span><b>${esc(T(C.id).t)}</b></div>` : ''}<div class="log" aria-live="polite">${C.log.map(m => `<div class="msg ${m.me ? 'me' : ''} ${m.err ? 'err' : ''}">${esc(m.x)}</div>`).join('')}${C.bekle ? `<div class="msg soft">${tx('Düşünüyor…')}</div>` : ''}${C.opts.map((o, i) => `<div class="opt"><div><b>${esc(o.baslik)}</b><div class="small soft">${esc(G(o.hedef)?.name || tx('Günlük|ada'))}, ${o.dakika} ${tx('dk')}</div></div><button class="lite" data-a="pick" data-v="${i}">${tx('Bunu koy')}</button></div>`).join('')}</div>${C.log.length < 2 ? `<div class="row">${(C.mod === 'konus' ? HAZIR_K : HAZIR).map(c => `<button class="lite" data-a="say" data-v="${c}">${c}</button>`).join('')}</div>` : ''}<form class="row" id="chatf" style="flex-wrap:nowrap"><input id="ci" value="${esc(taslak)}" placeholder="${tx('Örneğin: 30 dakika çizim yapmak istiyorum')}" aria-label="${tx('Mesajın')}" autocomplete="off" maxlength="1000" required><button class="pri" style="flex:none" ${C.bekle ? 'disabled' : ''}>${tx('Gönder')}</button></form>`, 'chat');
+  $('#ci').focus(); const l = $('.log'); l.scrollTop = l.scrollHeight; seciliGorev();
+}
+function sec(i) {
+  const o = C.opts[i], d = bugun(), k = d.tasks.findIndex(t => t.id === C.id), e = d.tasks[k]; if (!e) return $('#dlg').close();
+  if (e.planId) d.dropped.push(e.planId);
+  d.tasks[k] = { id: uid(), sabit: true, g: G(o.hedef) ? o.hedef : null, t: o.baslik, min: o.dakika, why: 'Claude ile seçtin' };
+  const y = d.tasks[k], sebep = C.log.filter(m => m.me).at(-1)?.x; for (const id of new Set([e.g, y.g])) if (G(id)) (G(id).sohbet ??= []).push({ not: 1, x: `${kisa(U.today)}: "${e.t}" yerine "${y.t}" seçildi.${sebep ? ` Sebebin: "${sebep.slice(0, 200)}"` : ''}` });
+  save(); $('#dlg').close(); draw(); toast('Plan güncellendi');
+}
+
+/* ---------- olaylar ---------- */
+document.addEventListener('click', e => {
+  const ml = e.target.closest('a.ml'); if (ml) { e.preventDefault(); api('posta/ac', { body: { u: ml.getAttribute('href') } }).catch(x => { toast(x.message); window.open(ml.href, '_blank', 'noopener'); }); return; }
+  const h = e.target.closest('a.hb'); if (h) { e.preventDefault(); api('haber/ac', { body: { u: h.getAttribute('href') } }).catch(x => { toast(x.message + ' ' + tx('Varsayılan tarayıcıda açılıyor.')); window.open(h.href, '_blank', 'noopener'); }); return; }
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const { a, v } = b.dataset;
+  U.pop = null; U.gain = ''; A[a](v, b); if (SESSIZ.has(a)) return; draw();
+  [...document.querySelectorAll(`[data-a="${a}"]`)].find(x => x.dataset.v === v)?.focus({ preventScroll: true });
+});
+const F = {
+  addf: () => { const t = $('#addt').value.trim(); if (!t) return; const g = $('#addw').value || null, x = { id: uid(), sabit: true, g, t, min: +$('#addm').value, why: 'Sen ekledin', eklendi: saatSimdi() }; bugun().tasks.push(x); tasma(); if (!g) U.pop = x.id; U.add = { t: '', w: U.add.w, min: x.min }; save(); draw(); $('#addt').focus({ preventScroll: true }); },
+  editf: () => { const t = T(U.edit), x = $('#et').value.trim(); if (!x) return; if (t.planId) { bugun().dropped.push(t.planId); t.planId = null; } Object.assign(t, { t: x, min: +$('#em').value, g: $('#eg').value || null, sabit: true, oneri: false, why: 'Sen düzenledin' }); U.edit = null; save(); draw(); },
+  notf: f => { T(f.dataset.id).not = $('#nt').value.trim(); U.not = null; save(); draw(); },
+  haff: () => { const x = $('#hfx').value.trim(); if (x) hafizaYaz(G(U.goal), [x]); save(); draw(); $('#hfx').focus({ preventScroll: true }); },
+  hsf: f => { hsSor(f.dataset.g, (f.querySelector('#hsi') || hsiEl()).value.trim()); },
+  chatf: () => { const i = $('#ci'), x = i.value.trim(); if (x && !C.bekle) { i.value = ''; soyle(x); } },
+  esf: f => { const x = $('#est').value.trim(); if (x) { D.notes.push({ d: U.today, tag: f.dataset.t, x }); save(); toast('Eşik notun günlükte'); } $('#dlg').close(); draw(); },
+  planf: f => {
+    const tek = $('#ptek').value, sg = [...document.querySelectorAll('.ptg:checked')].map(i => +i.value);
+    if (tek === 'gunler' && !sg.length) return toast('Hangi günler tekrarlansın? En az bir gün seç');
+    const o = { t: $('#pt').value.trim(), date: $('#pd').value, saat: $('#ps').value, min: +$('#pm').value, g: $('#pg').value || null, haftalik: tek !== 'yok', gunler: tek === 'gun' ? [0, 1, 2, 3, 4, 5, 6] : tek === 'gunler' ? sg : null }; if (!o.t) return;
+    if (tek === 'gunler' && !sg.includes(dt(o.date).getDay())) { let x = o.date; for (let i = 0; i < 7 && !sg.includes(dt(x).getDay()); i++) x = ekle(x, 1); o.date = x; }
+    const p = D.plans.find(p => p.id === f.dataset.id);
+    if (p) { if (p.haftalik && o.haftalik && o.date === f.dataset.d) o.date = p.date; Object.assign(p, o); bugun().dropped = bugun().dropped.filter(x => x !== p.id); } else D.plans.push({ id: uid(), ...o });
+    planEsle(); save(); $('#dlg').close(); draw(); toast(planVar(o, U.today) ? 'Takvime ve bugünün görevlerine eklendi' : 'Takvime kaydedildi');
+  },
+  hedf: f => {
+    if (f.dataset.tur === 'aliskanlik') {
+      const g = f.dataset.id && G(f.dataset.id), o = { name: $('#hn').value.trim(), aim: $('#ha').value.trim(), art: ADA_TURU[$('#hada').value] ? $('#hada').value : 'diger', tur: 'aliskanlik', al: { t: $('#alt').value.trim(), min: +$('#alm').value, gunler: [...document.querySelectorAll('.alg:checked')].map(i => +i.value) } };
+      if (!o.name || !o.al.t) return toast('Boş alan kalmasın'); if (!o.al.gunler.length) return toast('En az bir gün seç');
+      if (g) Object.assign(g, o); else D.goals.push({ id: 'h' + uid(), basla: U.today, last: null, due: ekle(U.today, 3650), ms: [E(tx('İlk 66 gün'), 66, [])], ...o });
+      planEsle(); save(); $('#dlg').close(); draw(); return;
+    }
+    const g = f.dataset.id && G(f.dataset.id), ms = [...document.querySelectorAll('.msr')].map(r => { const e = g && g.ms.find(m => m.id === r.dataset.id), total = +r.querySelector('.mx').value; return { ...(e || { id: uid(), done: 0, tasks: [], ...(g && g.ms.some(m => m.manual) ? { manual: 1 } : {}) }), t: r.querySelector('.mt').value.trim(), total, done: Math.min(e?.done || 0, total) }; });
+    const o = { name: $('#hn').value.trim(), aim: $('#ha').value.trim(), due: $('#hd').value, art: ADA_TURU[$('#hada').value] ? $('#hada').value : 'diger', ms }; if (!o.name || ms.some(m => !m.t)) return toast('Boş alan kalmasın');
+    if (g) Object.assign(g, o); else { const id = 'h' + uid(); D.goals.push({ id, basla: U.today, last: null, ...o }); } save(); $('#dlg').close(); draw();
+  },
+  sabf: f => { const t = $('#sbt').value.trim(); if (!t) return; G(U.goal).ms.find(m => m.id === f.dataset.m).tasks.push({ t, min: +$('#sbm').value }); save(); draw(); },
+  gnotf: f => { const t = T(f.dataset.id), x = $('#gnt').value.trim(); if (!t || !x) return; gNotlar(t).push({ id: uid(), d: U.today, x }); gNotEsle(t); if (t.done) notAktar(t); save(); gBilgiYenile(t); $('#gnt')?.focus(); },
+  hnotf: f => { const g = G(f.dataset.g), x = $('#ntx').value.trim(); if (!g || !x) return; (g.notlar ??= []).push({ id: uid(), d: U.today, x }); if (U.notTaslak) delete U.notTaslak[g.id]; save(); draw(); },
+  konuf: () => { const x = $('#kn').value.trim(); if (x && !D.topics.includes(x)) D.topics.push(x); save(); draw(); $('#kn').focus(); kaydet().then(() => haberAl(true)).then(() => { if (U.scr === 'haber') { const y = $('#kn')?.value; draw(); $('#kn').value = y || ''; $('#kn').focus({ preventScroll: true }); } }); },
+  ayarf: async () => { const dil = $('#adil').value; try { Object.assign(U.durum, await api('ayar', { body: { saat: $('#as').value, sinir: +$('#al').value, dil, bildirim: $('#abil').checked, aksam: $('#aaks').value } })); if (dil !== DIL) { await kaydet(); return location.reload(); } $('#dlg').close(); draw(); toast('Ayarlar kaydedildi'); } catch (e) { toast(e.message); } },
+  hesf: async f => { const b = f.querySelector('button'), h = $('#hese'); b.disabled = true; b.textContent = 'Deneniyor…'; h.hidden = true; try { P = await api('posta/hesap', { body: { kullanici: $('#hk').value, sifre: $('#hs').value } }); draw(); toast(P.rapor ? 'Gmail bağlandı, raporun geldi' : 'Gmail bağlandı. Henüz rapor bulunamadı.'); } catch (e) { h.textContent = e.message; h.hidden = false; b.disabled = false; b.textContent = 'Bağla'; } },
+  yapf: async () => { try { P = await api('posta/yapistir', { body: { metin: $('#yap').value } }); draw(); } catch (e) { $('#yape').textContent = e.message; $('#yape').hidden = false; } }
+};
+document.addEventListener('submit', e => { e.preventDefault(); U.pop = null; U.gain = ''; F[e.target.id]?.(e.target); });
+document.addEventListener('keydown', e => { if (e.target.id === 'hsi' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } });
+document.addEventListener('input', e => {
+  const { id, value } = e.target;
+  if (id === 'hsi') { hs(U.goal).taslak = value; return; }
+  if (id === 'pgm') { PS(U.goal).metin = value; return; }
+  if (id === 'ntx' && U.goal) { (U.notTaslak ??= {})[U.goal] = value; return; }
+  if (id === 'note') sayfa().note = value; else if (/^q\d$/.test(id)) sayfa().q[+id[1]] = value; else { if (id === 'addt') U.add.t = value; if (id === 'addw') U.add.w = value; if (id === 'addm') U.add.min = value; return; } save();
+});
+document.addEventListener('change', async e => {
+  if (e.target.id === 'atema') return temaSec(e.target.value);
+  if (e.target.id === 'ptek') { const k = $('.tgun'); if (k) k.hidden = e.target.value !== 'gunler'; return; }
+  if (e.target.id === 'gfoto') { const t = T(e.target.dataset.id); if (!t) return; for (const f of e.target.files) try { gNotlar(t).push({ id: uid(), d: U.today, x: '', foto: (await api('foto', { method: 'POST', headers: { 'Content-Type': f.type }, body: f })).ad }); } catch (x) { toast(x.message); } gNotEsle(t); if (t.done) notAktar(t); save(); return gBilgiYenile(t); }
+  if (e.target.id !== 'ph') return; const s = sayfa();
+  for (const f of e.target.files) try { s.photos.push((await api('foto', { method: 'POST', headers: { 'Content-Type': f.type }, body: f })).ad); } catch (x) { toast(x.message); }
+  save(); draw();
+});
+Object.assign(V, EK.V); Object.assign(A, EK.A); Object.assign(F, EK.F); EK.sessiz.forEach(x => SESSIZ.add(x));
+A.atab = v => { U.atab = v; document.querySelectorAll('.ayp').forEach(e => e.hidden = e.dataset.p !== v); document.querySelectorAll('[data-a=atab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
+A.temasec = v => { temaSec(v); document.querySelectorAll('[data-a=temasec]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
+A.jtamam = async () => { document.activeElement?.blur(); await kaydet(); U.jkayit = U.jday || U.today; draw(); const y = $('#jyeni'); if (y) { y.scrollIntoView({ behavior: 'smooth', block: 'center' }); } toast(bekliyor ? 'Kaydedilemedi, birazdan yeniden denenecek' : 'Günlüğün kaydedildi, önceki sayfalara eklendi'); };
+['atab', 'temasec', 'jtamam'].forEach(x => SESSIZ.add(x));
+A.htab = v => { U.htab = v; document.querySelectorAll('.hp').forEach(e => e.hidden = e.dataset.p !== v); document.querySelectorAll('[data-a=htab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === v); b.setAttribute('aria-selected', b.dataset.v === v); }); };
+A.notsil = v => { const g = G(U.goal); if (!g) return; const n = (g.notlar || []).find(n => n.id === v); g.notlar = (g.notlar || []).filter(n => n.id !== v); save(); if (n) toast('Not silindi'); };
+A.jsil = v => { const [tur, k] = v.split('|'); pencere(`<div class="stack"><h2>${tx(tur === 'n' ? 'Bu eşik notu silinsin mi?' : 'Bu günlük sayfası silinsin mi?')}</h2><p class="soft">${tx(tur === 'n' ? 'Not listeden kaldırılır.' : 'Sayfadaki yazılar ve sorulara verdiğin cevaplar kaldırılır. Eklediğin fotoğraf dosyaları silinmez, foto klasöründe kalır.')}</p><div class="row"><button class="pri" data-a="jsilevet" data-v="${esc(v)}">${tx('Sil')}</button><button data-a="close">${tx('Vazgeç')}</button></div></div>`); };
+A.jsilevet = v => { const [tur, k] = v.split('|'); if (tur === 'n') D.notes = D.notes.filter(n => n.id !== k); else delete D.journal[k]; $('#dlg').close(); save(); toast('Silindi'); };
+['htab'].forEach(x => SESSIZ.add(x));
+A.sure = v => { const d = bugun(), b = d.budget || 0, adim = x => x < 60 ? 15 : 30; d.budget = +v > 0 ? (b ? Math.min(600, b + adim(b)) : 60) : Math.max(15, b - adim(b - 1)); save(); };
+A.gunplanla = () => { if (!bugun().budget) return toast('Önce ne kadar çalışacağını seç'); if (U.durum.claude === false) return planla(); odakPencere(); };
+// Görev notları: t.notlar = [{ id, d, x, foto }]; t.not, eski kodun ve Claude'a giden özetin kullandığı birleşik metin.
+const gNotlar = t => t.notlar ??= t.not ? [{ id: uid(), d: U.today, x: t.not }] : [];
+const gNotEsle = t => { t.not = (t.notlar || []).map(n => n.x).filter(Boolean).join(' | ').slice(0, 600); };
+// Görev bitince notları hedefin Notlar sekmesine aktarılır (bir kez).
+function notAktar(t) { const g = gorevAda(t) && G(t.g); if (!g) return 0; let n = 0; for (const x of gNotlar(t)) if (!x.ak) { (g.notlar ??= []).push({ id: uid(), d: U.today, x: `${t.t}: ${x.x || ''}`.trim().replace(/:$/, ''), foto: x.foto || '' }); x.ak = 1; n++; } return n; }
+const gBilgiIc = t => { const gg = gorevAda(t) && G(t.g), es = gg && siradaki(gg), L = gNotlar(t);
+  return `<div class="stack" data-id="${esc(t.id)}"><div class="row sb"><h2>${esc(t.t)}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>
+  <div class="gayr small"><div><b>${tx('Görev')}:</b> ${esc(t.t)}</div><div><b>${tx('Neden')}:</b> ${esc(tx(t.why || '')) || tx('Elle eklendi')}${t.eklendi ? ` · ${tx('Eklendi')}: ${esc(t.eklendi)}` : ''}</div>${gg ? `<div><b>${tx('Hedef')}:</b> ${esc(gg.name)}</div>${es ? `<div><b>${tx('Sıradaki eşik')}:</b> ${esc(es.t)} (${es.done}/${es.total})</div>` : ''}` : `<div><b>${tx('Ada')}:</b> ${tx('Günlük|ada')}</div>`}<div><b>${tx('Süre')}:</b> ${t.min} ${tx('dk')}${t.saat ? ` · ${tx('Saat')}: ${esc(t.saat)}` : ''}${t.gercek ? ` · ${tx('{0} dk çalıştın', t.gercek)}` : ''}</div>${t.done && t.res ? `<div><b>${tx('Sonuç')}:</b> ${esc(t.res)}</div>` : ''}</div>${postaKutu(t)}
+  <div><h3 style="margin:0 0 6px">${tx('Notlar')}</h3>${L.length ? `<div class="gnl">${L.map(n => `<div class="gn"><div>${n.x ? `<p>${esc(n.x)}</p>` : ''}${n.foto ? `<a href="/foto/${esc(n.foto)}" target="_blank"><img src="/foto/${esc(n.foto)}" alt="${tx('Not fotoğrafı')}"></a>` : ''}</div><button type="button" class="ib tehlike" data-a="gnotsil" data-v="${esc(t.id)}|${esc(n.id)}" title="${tx('Notu sil')}" aria-label="${tx('Notu sil')}">${İ('cikar')}</button></div>`).join('')}</div>` : `<p class="small soft" style="margin:0">${tx('Henüz not yok.')}</p>`}</div>
+  <form id="gnotf" class="stack gnf" data-id="${esc(t.id)}"><span class="mikw mikt">${mik('gnt')}<textarea id="gnt" rows="2" maxlength="600" placeholder="${tx('Yeni not: ne yaptın, ne zorladı, neye dikkat etmeli')}" aria-label="${tx('Yeni not')}"></textarea></span><div class="row"><button class="pri">${tx('Not ekle')}</button><label class="lite ikm fotol">${İ('ekle')}${tx('Fotoğraf')}<input type="file" id="gfoto" data-id="${esc(t.id)}" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>${gg ? `<button type="button" class="lite" data-a="goal" data-v="${esc(gg.id)}">${tx('Hedefe git')} →</button>` : ''}</div>${gg ? `<p class="small soft" style="margin:0">${tx('Görevi bitirince notların {0} hedefinin Notlar sekmesine de eklenir.', esc(gg.name))}</p>` : ''}</form></div>`; };
+const gBilgiYenile = t => { const w = $('#dlg'); if (w.open && w.querySelector(`[data-id="${t.id}"]`)) { w.firstElementChild.innerHTML = gBilgiIc(t); } draw(); };
+A.gbilgi = v => { const t = T(v); if (t) pencere(gBilgiIc(t), 'kucuk'); };
+A.dikte = (v, b) => {
+  if (DIKTE) { DIKTE.stop(); return; }
+  const el = document.getElementById(v); if (!el || !SR) return;
+  const r = new SR(), bas = el.value; r.lang = (U.durum.dil || 'tr') === 'en' ? 'en-US' : 'tr-TR'; r.interimResults = true; r.continuous = false;
+  r.onresult = e => { const x = [...e.results].map(s => s[0].transcript).join(''); el.value = (bas ? bas.replace(/\s*$/, ' ') : '') + x; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  r.onerror = e => toast(e.error === 'not-allowed' ? tx('Mikrofon izni verilmedi') : e.error === 'network' ? tx('Sesle yazma için internet gerekiyor') : e.error === 'no-speech' ? tx('Ses duyulmadı') : tx('Sesle yazma çalışmadı'));
+  r.onend = () => { DIKTE = null; document.querySelectorAll('.mik.dinliyor').forEach(x => x.classList.remove('dinliyor')); el.focus(); };
+  DIKTE = r; b.classList.add('dinliyor'); try { r.start(); } catch { DIKTE = null; b.classList.remove('dinliyor'); }
+};
+SESSIZ.add('dikte');
+A.gnotsil = v => { const [id, nid] = v.split('|'), t = T(id); if (!t) return; t.notlar = gNotlar(t).filter(n => n.id !== nid); gNotEsle(t); save(); gBilgiYenile(t); };
+SESSIZ.add('gnotsil');
+const mesgul = () => $('#dlg').open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+function gunDegisti(zorla) { const g = iso(new Date()); if (g !== U.today && (zorla || !mesgul())) { U.today = g; U.hafta = 0; U.pop = null; U.edit = null; U.jday = null; if ($('#dlg').open) $('#dlg').close(); gunuHazirla(); draw(); } }
+setInterval(() => gunDegisti(false), 20000);
+addEventListener('focus', () => gunDegisti(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden) gunDegisti(true); });
+setInterval(async () => { try { const e = P.rapor?.id; const z = U.haber?.zaman; P = await api('posta'); await haberAl(); U.durum = await api('durum'); if ((P.rapor?.id !== e || U.haber?.zaman !== z) && !mesgul()) draw(); } catch { } }, 120000);
+
+(async () => {
+  try { await yukle(); [P, U.durum] = await Promise.all([api('posta'), api('durum'), haberAl()]); draw(); zCiz(); guncellemeOto(); setTimeout(async () => { try { P = await api('posta'); if (!mesgul() && ['bugun', 'posta'].includes(U.scr)) draw(); } catch { } }, 8000); }
+  catch (e) { $('#hata').textContent = e.message; $('#hata').hidden = false; }
+})();
+
+// Sağdaki takvimden bugünün planına sürükle bırak
+document.addEventListener('dragstart', e => { const b = e.target.closest?.('.ev[data-v]'); if (!b) return; e.dataTransfer.setData('text/hedef-plan', b.dataset.v); e.dataTransfer.effectAllowed = 'copy'; document.body.classList.add('surukle'); });
+document.addEventListener('dragend', () => { document.body.classList.remove('surukle'); $('#planb')?.classList.remove('birak'); });
+document.addEventListener('dragover', e => { const h = e.target.closest?.('#planb'); if (!h || !e.dataTransfer.types.includes('text/hedef-plan')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; h.classList.add('birak'); });
+document.addEventListener('dragleave', e => { const h = e.target.closest?.('#planb'); if (h && !h.contains(e.relatedTarget)) h.classList.remove('birak'); });
+document.addEventListener('drop', e => {
+  const h = e.target.closest?.('#planb'), v = e.dataTransfer.getData('text/hedef-plan'); if (!h || !v) return; e.preventDefault(); h.classList.remove('birak'); document.body.classList.remove('surukle');
+  const [id] = v.split('|'), p = D.plans.find(p => p.id === id); if (p) planBugune(p);
+});
+// Ana sayfada adaya basınca hedef sayfasının tamamı pencerede açılır; sayfa değişmez.
+function hpopAcik() { return !!U.hpop && $('#dlg').open && $('#dlg').classList.contains('hpopw'); }
+function hpopCiz() { if (!U.hpop || !G(U.hpop)) return; U.goal = U.hpop; const w = $('#dlg'), ic = w.querySelector('.dic'), y = ic ? ic.scrollTop : 0; if (!w.open || !w.classList.contains('hpopw')) pencere(V.hedef(), 'genis hpopw'); else ic.innerHTML = V.hedef(); w.querySelector('.dic').scrollTop = y; }
+A.hpop = v => { if (!G(v)) return; U.hpop = v; U.htab = 'notlar'; hpopCiz(); $('#dlg .dic').scrollTop = 0; };
+$('#dlg').addEventListener('close', () => { const w = $('#dlg'); setTimeout(seciliGorev);
+  if (w.classList.contains('hpopw')) { U.hpop = null; if (U.scr !== 'hedef') U.goal = null; }
+  else if (U.hpop && G(U.hpop)) setTimeout(() => { if (!$('#dlg').open && U.hpop) hpopCiz(); }, 0); // hedef penceresinden açılan bir pencere kapanınca hedefe geri dön
+});
+A.tumhedef = () => { if ($('#dlg').open) $('#dlg').close(); U.scr = 'hedef'; U.goal = null; scrollTo(0, 0); };
+SESSIZ.add('hpop');
+// Pencerenin dışına (karartılmış alana) tıklayınca pencere kapanır. İçerik .dic kapsayıcısında olduğundan dışarısı yalnız dialog'un kendisidir.
+$('#dlg').addEventListener('mousedown', e => { e.currentTarget._disari = e.target === e.currentTarget; });
+$('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget && e.currentTarget._disari) e.currentTarget.close(); });
+
+/* ---------- 1.3.14: takvimden bugüne ekleme, geri al, ⋯ menüsü ---------- */
+function planBugune(p) {
+  const d = bugun();
+  if (d.tasks.some(t => !t.done && (t.planId === p.id || t.t === p.t))) return toast('Bu zaten bugünün planında');
+  const g = p.g && G(p.g), yeni = { id: uid(), sabit: true, g: g ? g.id : null, t: p.t, min: p.min, saat: p.saat || '', why: 'Takviminden ekledin', eklendi: saatSimdi(), not: p.not || '' }; d.tasks.push(yeni); d.dropped = (d.dropped || []).filter(x => x !== p.id); tasma(); save();
+  U.pop = g ? g.id : yeni.id; U.gain = g ? tx('+1 görev') : ''; draw(); toast(g ? tx('{0} → {1} adasına eklendi', p.t, g.name) : tx('{0} → günlük ada olarak eklendi', p.t));
+}
+A.planbugun = v => { const p = D.plans.find(x => x.id === v); if (!p) return; $('#dlg').close(); planBugune(p); };
+SESSIZ.add('planbugun');
+function geriAlToast(y, msg) {
+  const e = $('#toast'); e.innerHTML = `<span>${esc(tx(msg))}</span><button type="button" class="tgeri">${tx('Geri al')}</button>`; e.classList.add('on', 'eylem'); clearTimeout(tt);
+  e.querySelector('.tgeri').onclick = () => { clearTimeout(tt); D = JSON.parse(y); save(); draw(); toast('Geri alındı'); };
+  tt = setTimeout(() => e.classList.remove('on', 'eylem'), 6000);
+}
+for (const [k, m] of Object.entries({ drop: 'Görev plandan çıkarıldı', hafsil: 'Silindi', sablonsil: 'Silindi', plansil: 'Plan silindi', konusil: 'Konu silindi', fotosil: 'Fotoğraf silindi', gnotsil: 'Not silindi' })) {
+  const f = A[k]; if (f) A[k] = (...x) => { const y = JSON.stringify(D), r = f(...x); geriAlToast(y, m); return r; };
+}
+document.addEventListener('click', e => { for (const m of document.querySelectorAll('details.tmenu[open]')) if (!m.contains(e.target) || e.target.closest('.tmenu-ic button')) m.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details.tmenu[open]').forEach(m => { m.open = false; m.querySelector('summary').focus(); }); });
+
+/* ---------- 1.3.15: ilk kurulum tanıtım turu ---------- */
+const TUR = [
+  { b: 'Hedef Adaları’na hoş geldin', x: 'Her hedefin bir ada. Görevlerini bitirdikçe adaların büyür. Bir dakikada her şeyi gösterelim.' },
+  { s: '.trees', b: 'Adaların', x: 'Her hedef burada bir ada. Üstündeki yıldızlar bugünkü görevleri, parlayan yıldızlar acil hedefi gösterir. Bir adaya tıklarsan hedefin bütün sayfası açılır: notlar, görevler, çalışma programı ve Claude’un hafızası. Günlük işlerin adasına tıklarsan o görevin ayrıntısı açılır.' },
+  { s: '.pillb', b: 'Hedefler', x: 'Yeni hedef eklemek ya da bütün hedeflerini görmek için buraya bas.' },
+  { s: '#planb .pbas', b: 'Bugünün planı', x: 'Bugün ne kadar vaktin olduğunu artı ve eksiyle ayarla, sonra “Bugünü planla”ya bas. Açılan pencerede bugün nelere yoğunlaşmak istediğini yaz ya da söyle, istersen seçimi Claude’a bırak. Claude gerekirse soru sorar. Claude yalnız sen bir düğmeye bastığında çalışır.' },
+  { s: '#planb .task', b: 'Görevler', x: 'Plan onaylanmadan çubuk simgesiyle önceliği seçersin; öncelikli görevler üste çıkar. Onaylayınca görevleri işaretleyerek bitirirsin, sıradaki görev “Sırada” diye işaretlenir. Claude düğmesiyle görev hakkında konuşursun. Yanlışlıkla sildiğini bildirimdeki “Geri al” ile geri getirirsin.' },
+  { s: '.seripill', b: 'Serin', x: 'Üst üste görev bitirdiğin gün sayısı. Tıklayınca Özet açılır: haftan, ayın ve en uzun serin orada.' },
+  { s: '#addf', b: 'Kendi görevini ekle', x: 'Görevi yaz, adasını ve süresini seç. Mikrofon düğmesiyle sesle de yazabilirsin.' },
+  { s: '.cal', b: 'Haftalık takvim', x: 'Artı ile güne plan eklersin; her gün ya da haftanın belli günleri tekrarlanabilir. Bir planı görevlerin üstüne sürükleyerek ya da tıklayıp “Bugünün planına ekle” diyerek bugüne alırsın.' },
+  { s: '.hizlib', b: 'Hızlı erişim', x: 'Sağdaki kartlar senin: takvim, haberler, posta, haftanın özeti, günlük ya da son notlar. “Hızlı erişimi düzenle” ile istediğini ekler, istemediğini kaldırırsın. Haberler ve posta Claude kullanmaz.' },
+  { s: '#nav', b: 'Diğer ekranlar', x: 'Takvim, Özet, Haberler, Günlük ve Ayarlar buradan açılır. Posta ekranında Gmail’i nasıl bağlayacağın adım adım yazar. Günlüğe yazdıklarını Claude plan yaparken dikkate alır. Yazı girebildiğin her yerde mikrofonla da yazabilirsin.' },
+  { kur: 1, b: 'Uygulamayı bilgisayarına kur', x: 'Kendi simgesiyle açılması için uygulamayı kur: Edge ya da Chrome’da adres çubuğunun sağındaki “Uygulamayı yükle” simgesine bas. Kurunca görev çubuğundaki simgesine sağ tıklayıp sabitleyebilirsin. Telefondan açmak için Ayarlar’daki Telefon sekmesine bak.' },
+  { b: 'Hazırsın', x: 'Bu turu istediğin zaman Ayarlar’daki Uygulama sekmesinden yeniden açabilirsin. İyi çalışmalar!' }
+];
+let TURI = -1;
+function turHedef() { const a = TUR[TURI]; if (!a?.s) return null; const e = document.querySelector(a.s); return e && e.getClientRects().length ? e : null; }
+function turCiz() {
+  const a = TUR[TURI], e = turHedef(); let k = $('#turk'), v = $('#turv');
+  if (!k) { document.body.insertAdjacentHTML('beforeend', '<div id="turo"></div><div id="turv"></div><div id="turk" role="dialog" aria-modal="true" aria-labelledby="turb"></div>'); k = $('#turk'); v = $('#turv'); }
+  const kurulu = matchMedia('(display-mode: standalone)').matches || U.durum?.pwa;
+  k.innerHTML = `<div class="row sb turu"><span class="small soft">${TURI + 1} / ${TUR.length}</span><button type="button" class="ic kapatx" data-tur="bitir" aria-label="${tx('Turu kapat')}">${İ('kapat')}</button></div><h2 id="turb">${tx(a.b)}</h2><p>${tx(a.x)}</p>${a.kur ? (kurulu ? `<p class="small">${tx('Uygulama bilgisayarına kurulu ✓')}</p>` : kurulum ? `<div><button class="lite" data-tur="kur">${İ('ev')}${tx('Şimdi kur')}</button></div>` : '') : ''}<div class="row turd"><span class="turnokta">${TUR.map((_, i) => `<i class="${i === TURI ? 'on' : ''}"></i>`).join('')}</span><span class="row">${TURI ? `<button type="button" data-tur="geri">${tx('Geri')}</button>` : `<button type="button" data-tur="bitir">${tx('Atla')}</button>`}<button type="button" class="pri" data-tur="ileri">${tx(TURI === TUR.length - 1 ? 'Başla' : 'İleri')}</button></span></div>`;
+  const yerlestir = () => {
+    if (!e) { v.style.cssText = 'left:50%;top:50%;width:0;height:0'; k.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)'; return; }
+    const r = e.getBoundingClientRect(), p = 8, kw = Math.min(380, innerWidth - 24);
+    v.style.cssText = `left:${r.left - p}px;top:${r.top - p}px;width:${r.width + p * 2}px;height:${r.height + p * 2}px`;
+    const kh = k.offsetHeight, alt = r.bottom + p + 14, ust = r.top - p - 14 - kh;
+    let top = alt + kh < innerHeight ? alt : ust > 8 ? ust : Math.max(8, innerHeight - kh - 12);
+    let left = Math.min(Math.max(12, r.left + r.width / 2 - kw / 2), innerWidth - kw - 12);
+    if (r.width > innerWidth * 0.6 && r.height > innerHeight * 0.5) { top = Math.max(12, innerHeight - kh - 16); }
+    k.style.cssText = `left:${left}px;top:${top}px;width:${kw}px`;
+  };
+  if (e) { e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); setTimeout(yerlestir, 380); }
+  yerlestir(); k.querySelector('[data-tur="ileri"]').focus({ preventScroll: true });
+}
+function turGit(n) { TURI = n; while (TURI > 0 && TURI < TUR.length && TUR[TURI].s && !turHedef()) TURI += n > TURI ? 1 : 1; if (TURI >= TUR.length) return turBitir(); turCiz(); }
+function turBaslat() { if ($('#dlg').open) $('#dlg').close(); if (U.scr !== 'bugun') { U.scr = 'bugun'; draw(); } scrollTo(0, 0); TURI = 0; turCiz(); }
+function turBitir() { TURI = -1; ['#turo', '#turv', '#turk'].forEach(s => $(s)?.remove()); if (D && !D.turBitti) { D.turBitti = true; save(); } }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tur]'); if (!b) return; const t = b.dataset.tur;
+  if (t === 'ileri') { let n = TURI + 1; while (n < TUR.length && TUR[n].s && !document.querySelector(TUR[n].s)?.getClientRects().length) n++; n >= TUR.length ? turBitir() : (TURI = n, turCiz()); }
+  else if (t === 'geri') { let n = TURI - 1; while (n > 0 && TUR[n].s && !document.querySelector(TUR[n].s)?.getClientRects().length) n--; TURI = Math.max(0, n); turCiz(); }
+  else if (t === 'bitir') turBitir();
+  else if (t === 'kur') { const k = kurulum; kurulum = null; k?.prompt(); turCiz(); }
+});
+document.addEventListener('keydown', e => { if (TURI < 0) return; if (e.key === 'Escape') { e.preventDefault(); turBitir(); } else if (e.key === 'ArrowRight') $('#turk [data-tur="ileri"]')?.click(); else if (e.key === 'ArrowLeft') $('#turk [data-tur="geri"]')?.click(); });
+addEventListener('resize', () => { if (TURI >= 0) turCiz(); });
+A.turac = () => turBaslat(); SESSIZ.add('turac');
+(function turDene(n) { if (!D || !U.durum) return n < 40 && setTimeout(() => turDene(n + 1), 500); if (!D.turBitti && U.scr === 'bugun' && !$('#dlg').open) setTimeout(turBaslat, 600); })(0);
+
+/* ---------- 1.3.9: görev penceresinde postadaki içerik ---------- */
+function saatSimdi() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function postaKaydi(ad) {
+  for (const b of P.rapor?.bolum || []) for (const k of b.kayit) if ((k.ad || k.not || '').slice(0, 140) === ad)
+    return { baslik: b.baslik, ad: k.ad || '', not: k.not || '', link: (k.link || []).filter(l => /^https?:\/\//i.test(l.u)).slice(0, 6) };
+  return null;
+}
+function postaKutu(t) {
+  const p = t.posta || (t.why === 'Postadan geldi' ? postaKaydi(t.t) : null);
+  if (!p) return t.why === 'Postadan geldi' ? `<div class="pkutu small soft">${tx('Bu postanın ayrıntısı artık raporda yok.')}</div>` : '';
+  return `<div class="pkutu"><div class="small soft">${tx('Postada')}${p.baslik ? ` · ${esc(p.baslik)}` : ''}</div>${p.ad ? `<b>${esc(p.ad)}</b>` : ''}${p.not ? `<p>${esc(p.not)}</p>` : ''}${p.link?.length ? `<div class="row small">${p.link.map(l => `<a class="ml" href="${esc(l.u)}" target="_blank" rel="noopener noreferrer">${esc(l.ad || l.u)}</a>`).join('')}</div>` : ''}</div>`;
+}
+
+/* ---------- 1.3.9: Bugünü planla odak penceresi ve Claude'un soruları ---------- */
+function odakPencere() {
+  const d = bugun();
+  pencere(`<form id="odakf" class="stack"><div class="row sb"><h2>${tx('Bugünü planla')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>
+  <p class="small soft" style="margin:-6px 0 0">${tx('Çalışma süren: {0}. Bugün nelere yoğunlaşmak istediğini yaz ya da söyle; Claude planı buna göre kurar.', (d.budget < 60 ? tx('{0}dk', d.budget) : d.budget % 60 ? tx('{0}sa {1}dk', Math.floor(d.budget / 60), d.budget % 60) : tx('{0}sa', d.budget / 60)))}</p>
+  <div><label for="odakt">${tx('Bugün nelere yoğunlaşmak istiyorsun?')}</label><span class="mikw mikt"><textarea id="odakt" rows="4" maxlength="800" placeholder="${tx('Örneğin: Tezin 3. bölümünü bitirmek istiyorum, Almancaya kısa bakarım, akşam spor')}">${esc(d.odak || '')}</textarea>${mik('odakt')}</span></div>
+  <div class="row"><button class="pri ikm">${İ('planla')}${tx('Buna göre planla')}</button><button type="button" class="ikm" data-a="odakoto">${İ('degistir')}${tx('Claude kendisi seçsin')}</button></div></form>`);
+  setTimeout(() => $('#odakt')?.focus(), 50);
+}
+function odakBasla(x) { const d = bugun(); d.odak = (x || '').trim(); d.cevaplar = []; d.sorular = null; save(); $('#dlg').close(); planla(); draw(); }
+F.odakf = () => odakBasla($('#odakt').value);
+A.odakoto = () => odakBasla('');
+function soruPencere() {
+  const d = bugun(); if (!d.sorular?.length || $('#dlg').open) return;
+  pencere(`<form id="soruf" class="stack"><div class="row sb"><h2>${tx('Claude birkaç şey soruyor')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>
+  <p class="small soft" style="margin:-6px 0 0">${tx('Planı tahminle kurdu. Cevaplarsan planı cevaplarına göre yeniden kurar.')}</p>
+  ${d.sorular.map((q, i) => `<div><label for="sc${i}">${esc(q)}</label><span class="mikw"><input id="sc${i}" maxlength="300">${mik('sc' + i)}</span></div>`).join('')}
+  <div class="row"><button class="pri">${tx('Cevapla ve yeniden planla')}</button><button type="button" data-a="sorugec">${tx('Böyle kalsın')}</button></div></form>`);
+}
+F.soruf = () => { const d = bugun(); const c = d.sorular.map((s, i) => ({ s, c: $('#sc' + i).value.trim() })).filter(x => x.c); if (!c.length) return toast('En az bir soruyu cevapla'); d.cevaplar = c; d.sorular = null; save(); $('#dlg').close(); planla(); draw(); };
+A.sorugec = () => { bugun().sorular = null; save(); $('#dlg').close(); };
+SESSIZ.add('odakoto'); SESSIZ.add('sorugec');
+
+/* ---------- 1.3.9: seçili görev, hafıza düzenleme, posta rehberi, her yerde dikte ---------- */
+function seciliGorev() {
+  for (const e of document.querySelectorAll('.task.secili')) e.classList.remove('secili');
+  const w = $('#dlg'); if (!C || !w.open || !w.classList.contains('chat')) return;
+  const e = document.querySelector(`.task[data-tid="${CSS.escape(C.id)}"]`); if (!e) return;
+  e.classList.add('secili'); if (!e.dataset.kay) { e.dataset.kay = 1; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+A.hafduz = v => { U.hafduz = v; const k = $('#hhaf'), g = G(U.goal); if (k && g) { k.innerHTML = hafIc(g); $('#hfd')?.focus(); } };
+A.hafvaz = () => { U.hafduz = null; const k = $('#hhaf'), g = G(U.goal); if (k && g) k.innerHTML = hafIc(g); };
+F.hafdf = f => { const g = G(U.goal), h = g?.hafiza?.find(x => x.id === f.dataset.id), x = $('#hfd').value.trim(); if (h && x) { h.x = x; h.d = U.today; } U.hafduz = null; save(); const k = $('#hhaf'); if (k && g) k.innerHTML = hafIc(g); toast('Not güncellendi'); };
+SESSIZ.add('hafduz'); SESSIZ.add('hafvaz');
+const RAPOR_KOMUT = () => tx('Her sabah {0}’dan önce Gmail gelen kutumdaki son 24 saatin maillerine bak. Bana kendi adresimden “Gmail Öncelik Raporu” konulu bir mail gönder. Raporu başlıklara ayır: “Senden işlem bekleyenler”, “Takip edilecekler”, “Bilgi için”. Her maddede gönderen ya da konu, tek cümlelik açıklama ve mailin bağlantısı olsun.', U.durum.saat || '09:00');
+function postaRehber() {
+  const ic = `<ol class="small prehber"><li><b>${tx('Raporu hazırlat.')}</b> ${tx('Bu ekran, her sabah sana gelen “Gmail Öncelik Raporu” konulu maili okur. Bu maili gönderecek zamanlanmış bir yapay zekâ görevi kur (örneğin ChatGPT’nin zamanlanmış görevleri). Komutu kopyalayıp kullanabilirsin:')}<span class="pkomut">${esc(RAPOR_KOMUT())}</span><button type="button" class="lite ikm" data-a="komutkopya">${İ('tik')}${tx('Komutu kopyala')}</button></li><li><b>${tx('Gmail’i bağla.')}</b> ${tx('Aşağıdaki kartta iki adımlı doğrulamayı açıp bir uygulama şifresi oluştur, Gmail adresinle birlikte yaz.')}</li><li><b>${tx('Her sabah kullan.')}</b> ${tx('Rapor her gün saat {0} olunca kendiliğinden alınır. İstediğin maddeyi “Göreve ekle” ile bugünün planına alırsın; ayrıntısı görevin penceresinde durur.', esc(U.durum.saat || '09:00'))}</li></ol>`;
+  return P.bagli ? `<section class="card"><details><summary><b>${tx('Mail nasıl bağlanır?')}</b></summary>${ic}</details></section>` : `<section class="card stack"><h2>${tx('Mail nasıl bağlanır?')}</h2>${ic}</section>`;
+}
+A.komutkopya = async (_, b) => { try { await navigator.clipboard.writeText(RAPOR_KOMUT()); toast('Komut kopyalandı'); } catch { toast('Kopyalanamadı, metni seçip kopyala'); } };
+SESSIZ.add('komutkopya');
+let mikNo = 0;
+function mikEkle() {
+  if (!SR) return;
+  for (const el of document.querySelectorAll('textarea, input')) {
+    if (el.closest('.mikw') || 'nomik' in el.dataset || el.readOnly) continue;
+    if (el.tagName === 'INPUT' && !/^(text|search|)$/i.test(el.getAttribute('type') || '')) continue;
+    if (!el.id) el.id = 'mk' + (++mikNo);
+    const odak = document.activeElement === el, s = el.selectionStart, e = el.selectionEnd;
+    const w = document.createElement('span'); w.className = 'mikw oto' + (el.tagName === 'TEXTAREA' ? ' mikt' : '');
+    el.before(w); w.append(el); w.insertAdjacentHTML('beforeend', mik(el.id));
+    if (odak) { el.focus({ preventScroll: true }); try { el.setSelectionRange(s, e); } catch { } }
+  }
+}
+new MutationObserver(m => { if (m.some(x => x.addedNodes.length)) mikEkle(); }).observe(document.body, { childList: true, subtree: true });
+mikEkle();
+
+/* ---------- 1.3.9: görev hakkında konuş, öncelik, yeni sürüm rozeti ---------- */
+A.gkonus = v => sohbetAc(v, 'konus'); SESSIZ.add('gkonus');
+const ONC = { 1: 'Öncelikli', 0: 'Normal', '-1': 'Düşük' };
+const oncSira = (a, b) => (b.onc || 0) - (a.onc || 0) || (a.saat || '99').localeCompare(b.saat || '99');
+const siraIlk = d => [...d.tasks].sort(oncSira).find(t => !t.done)?.id;
+const oncDugme = t => { const o = t.onc || 0, et = tx('Öncelik: {0}', tx(ONC[o])); return `<details class="tmenu onm"><summary class="ib oncb onc${o}" title="${et}" aria-label="${et}">${İ('oncelik')}</summary><div class="tmenu-ic" role="menu" aria-label="${tx('Öncelik')}">${[[-1, 'Düşük'], [0, 'Normal'], [1, 'Öncelikli']].map(([v, x]) => `<button role="menuitemradio" aria-checked="${o === v}" class="ons${v}${o === v ? ' sec' : ''}" data-a="oncsec" data-v="${esc(t.id)}|${v}">${tx(x)}</button>`).join('')}</div></details>`; };
+A.oncsec = v => { const i = v.lastIndexOf('|'), t = T(v.slice(0, i)), s = +v.slice(i + 1); if (!t) return; if (s) t.onc = s; else delete t.onc; save(); };
+const surumSay = x => String(x || '').split('.').map(n => +n || 0);
+function yeniSurumVar() { const y = localStorage.getItem('hedef-yeni'); if (!y || U.durum.yerel === false) return false; const a = surumSay(y), b = surumSay(U.durum.surum); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }
+A.yenisurum = async () => { await A.kapat('uyg'); setTimeout(() => document.querySelector('#dlg [data-a=guncbak]')?.click(), 150); }; SESSIZ.add('yenisurum');
+
+/* ---------- 1.4.0: hızlı erişim, Bugün düğmesi ---------- */
+A.bugundon = () => { if ($('#dlg').open) $('#dlg').close(); U.hpop = null; U.goal = null; U.scr = 'bugun'; scrollTo(0, 0); };
+const HIZLI = [['takvim', 'Haftalık takvim'], ['posta', 'Sabah postası'], ['haber', 'Öne çıkan haberler'], ['ozet', 'Bu haftanın özeti'], ['gunluk', 'Bugünün günlüğü'], ['notlar', 'Son notlar']];
+const hizliListe = () => D.hizli || ['takvim', ...(P.bagli ? ['posta'] : []), 'haber'];
+const hizliGoster = k => hizliListe().includes(k) && (k !== 'posta' || !!U.durum.posta);
+function hizliEk() {
+  const L = hizliListe(); let h = '';
+  if (L.includes('ozet')) { const H = haftaVeri(haftaBasi(U.today)), en = Object.entries(H.hd).sort((x, y) => y[1] - x[1])[0]; h += `<section class="card stack"><h2>${tx('Haftanın özeti')}</h2><p class="soft">${H.n ? tx('{0} görev bitirdin, {1} çalıştın.', H.n, kisaSure(H.dk)) + (en ? ' ' + tx('En çok: {0}.', esc(G(en[0])?.name || tx('Günlük|ada'))) : '') : tx('Bu hafta henüz görev bitirmedin.')}</p><div><button data-a="scr" data-v="ozet">${tx('Özeti aç')}</button></div></section>`; }
+  if (L.includes('gunluk')) { const j = D.journal[U.today], y = j ? gunlukYazi(j) : ''; h += `<section class="card stack"><h2>${tx('Bugünün günlüğü')}</h2><p class="soft">${y ? esc(y.replace(/\s+/g, ' ').slice(0, 140)) + (y.length > 140 ? '…' : '') : tx('Bugün henüz yazmadın.')}</p><div><button data-a="scr" data-v="gunluk">${y ? tx('Günlüğü aç') : tx('Günlüğe yaz')}</button></div></section>`; }
+  if (L.includes('notlar')) { const N = D.goals.flatMap(g => (g.notlar || []).filter(n => n.x).map(n => ({ g, n }))).sort((x, y) => String(y.n.d || '').localeCompare(String(x.n.d || ''))).slice(0, 3); h += `<section class="card stack"><h2>${tx('Son notlar')}</h2>${N.length ? `<div class="hnotl">${N.map(({ g, n }) => `<button type="button" class="hnotk" data-a="hpop" data-v="${esc(g.id)}"><b>${esc(g.name)}</b><span>${esc(n.x.replace(/\s+/g, ' ').slice(0, 90))}</span></button>`).join('')}</div>` : `<p class="soft">${tx('Henüz not yok. Bir adaya tıklayıp not ekleyebilirsin.')}</p>`}</section>`; }
+  return h;
+}
+A.hizliduz = () => { const L = hizliListe(); pencere(`<form id="hizlif" class="stack"><div class="row sb"><h2>${tx('Hızlı erişimi düzenle')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><p class="small soft" style="margin:-6px 0 0">${tx('Ana sayfanın sağında görmek istediklerini seç. Az kart, sakin bir ekran demek.')}</p><div class="hizlis">${HIZLI.filter(([k]) => k !== 'posta' || U.durum.posta).map(([k, x]) => `<label class="cb"><input type="checkbox" name="h" value="${k}"${L.includes(k) ? ' checked' : ''}> ${tx(x)}</label>`).join('')}</div><div><button class="pri">${tx('Kaydet')}</button></div></form>`, 'kucuk'); };
+SESSIZ.add('hizliduz');
+F.hizlif = f => { D.hizli = [...f.querySelectorAll('input[name=h]:checked')].map(x => x.value); save(); $('#dlg').close(); draw(); };

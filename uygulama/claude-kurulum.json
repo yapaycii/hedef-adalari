@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit(./veri/**)",
+      "Bash(node --version)",
+      "Bash(node -v)",
+      "PowerShell(node --version)",
+      "PowerShell(node -v)"
+    ]
+  }
+}

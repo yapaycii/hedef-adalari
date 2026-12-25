@@ -1,0 +1,35 @@
+# Hedef Adaları
+
+Bir yıllık hedeflerin tek yerde. Her hedef bir ada; çalıştıkça büyür. Her sabah boş vaktine göre görevlerini önerir. Türkçe ve İngilizce, aydınlık ve karanlık görünümle kullanılır. Windows ve Mac'te çalışır.
+
+## İndir
+
+1. **[Hedef-Adalari.zip dosyasını indir](https://github.com/furkanax1246-dotcom/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)** (tek tıkla iner).
+2. İnen zip'i aç ve içindeki **Hedef Adaları** klasörünü masaüstüne sürükle. Zip'in içinden çalıştırırsan kurulum yapılmaz.
+3. Klasördeki dosyalardan birine çift tıkla:
+   - **Claude ile kur** (önerilen): Claude hedeflerini seninle konuşarak belirler, günlük planlarını o hazırlar. Ücretli bir Claude planı (Pro ya da Max) gerekir.
+   - **Claude olmadan kur**: yapay zeka olmadan çalışır, planı uygulama kendisi böler.
+
+Mac'te klasördeki **Mac** klasörünü kullan. "Açılamıyor" derse dosyaya sağ tıkla, **Aç**'ı seç.
+
+Windows "bilgisayarınız korundu" derse **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla.
+
+Ayrıntılı kurulum ve sık sorulanlar zip'in içindeki `BENIOKU.txt` dosyasında.
+
+## Güncelleme
+
+Uygulamada **Ayarlar > Uygulama > Güncellemeleri denetle**'ye bas. Yeni sürüm varsa **Güncellemeyi kur** ile tek tıkla kurulur. Hedeflerin, günlüğün ve notların olduğu gibi kalır.
+
+Bütün sürümler ve yenilikler: [Sürümler sayfası](https://github.com/furkanax1246-dotcom/hedef-adalari/releases)
+
+## Verilerin
+
+Her şey kendi bilgisayarında, uygulama klasöründeki `veri` klasöründe durur. Bir hesaba ya da sunucuya gönderilmez.
+
+---
+
+# Hedef Adaları (English)
+
+Your goals for the year in one place. Each goal is an island that grows as you work. Every morning it suggests tasks for the time you have.
+
+**[Download Hedef-Adalari.zip](https://github.com/furkanax1246-dotcom/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)**, unzip it, move the **Hedef Adaları** folder to your desktop and double-click **Claude ile kur** (with Claude, needs a paid Claude plan) or **Claude olmadan kur** (without AI). Update from **Settings > App > Check for updates**. Your data stays on your computer.

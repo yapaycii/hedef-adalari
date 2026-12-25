@@ -1,0 +1,38 @@
+{
+  "hedefler": [
+    {
+      "ad": "İspanyolca",
+      "aciklama": "A1'den B1'e",
+      "tarih": "2027-12-31",
+      "ada": "almanca",
+      "esikler": [
+        { "ad": "A1'i bitir", "adim": 24, "gorevler": [ { "ad": "20 kelime tekrar et", "dakika": 15 }, { "ad": "Kitaptan bir konu çalış", "dakika": 30 } ] },
+        { "ad": "A2'yi bitir", "adim": 36, "gorevler": [ { "ad": "Kitaptan bir konu çalış", "dakika": 30 }, { "ad": "İspanyolca bir video izle", "dakika": 20 } ] },
+        { "ad": "B1 sınavına hazırlan", "adim": 12, "gorevler": [ { "ad": "Bir deneme bölümü çöz", "dakika": 45 } ] }
+      ]
+    },
+    {
+      "ad": "Koşu",
+      "aciklama": "Yılın sonunda 10 km",
+      "tarih": "2027-10-31",
+      "ada": "diger",
+      "esikler": [
+        { "ad": "Haftada 3 gün 3 km", "adim": 24, "gorevler": [ { "ad": "3 km hafif koş", "dakika": 30 } ] },
+        { "ad": "5 km'yi durmadan koş", "adim": 24, "gorevler": [ { "ad": "4-5 km koş", "dakika": 40 } ] },
+        { "ad": "10 km", "adim": 24, "gorevler": [ { "ad": "Uzun koşu yap", "dakika": 60 }, { "ad": "Tempolu 5 km koş", "dakika": 35 } ] }
+      ]
+    },
+    {
+      "ad": "Kitaplar",
+      "aciklama": "Bu yıl 20 kitap",
+      "tarih": "2027-12-31",
+      "ada": "kitap",
+      "elle": true,
+      "esikler": [
+        { "ad": "İlk 5 kitap", "adim": 5, "gorevler": [ { "ad": "20 sayfa kitap oku", "dakika": 25 } ] },
+        { "ad": "20 kitap", "adim": 15, "gorevler": [ { "ad": "20 sayfa kitap oku", "dakika": 25 } ] }
+      ]
+    }
+  ],
+  "konular": ["koşu"]
+}
