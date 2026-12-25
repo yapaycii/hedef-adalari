@@ -1,6 +1,6 @@
 {
- "surum": "1.4.1",
+ "surum": "1.4.2",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Kurulum dosyaları GitHub sayfasında doğrudan görünür: indirdiğin klasörde “Claude ile kur” ve “Claude olmadan kur” hazır. Güncelleme denetimi GitHub hesap adı değişse de çalışır.",
- "notlar_en": "The installers are right on the GitHub page: the downloaded folder already has “Claude ile kur” and “Claude olmadan kur”. Update checks keep working even if the GitHub account name changes."
+ "notlar": "Telefonda yaptığın değişiklik bilgisayardaki açık pencereye kendiliğinden gelir. Telefon bağlantısı Wi-Fi değişince de çalışır. Fotoğraflar küçültülerek saklanır, bozulan bir ayar dosyası uygulamayı durdurmaz.",
+ "notlar_en": "Changes you make on your phone now appear in the window open on your computer. Phone access keeps working when your Wi-Fi changes. Photos are stored smaller, and a damaged settings file no longer stops the app."
 }

@@ -12,7 +12,18 @@ const F = { bildirim: path.join(VERI, 'bildirim.json'), baslangic: path.join(VER
 const NOTLAR = path.resolve(arg('notlar') || path.join(VERI, '..', 'Notlar'));
 for (const d of [VERI, FOTO, YEDEK]) fs.mkdirSync(d, { recursive: true });
 
-const oku = (f, v) => { if (!fs.existsSync(f)) return v; return JSON.parse(fs.readFileSync(f, 'utf8')); };
+// Bozuk dosya uygulamayı durdurmasın: dosya kenara alınır (silinmez); hedef verisi en son günlük yedekten, diğerleri varsayılandan devam eder.
+// baslangic.json'u kurulumda Claude yazar; ondaki hata gizlenmez.
+const coz = f => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, ''));
+const oku = (f, v) => {
+  if (!fs.existsSync(f)) return v;
+  try { return coz(f); } catch (e) {
+    if (!(e instanceof SyntaxError) || f === F.baslangic) throw e;
+    const kenar = `${f}.bozuk-${Date.now()}`; fs.renameSync(f, kenar); console.error('bozuk dosya kenara alındı:', kenar);
+    if (f === F.veri) for (const y of fs.readdirSync(YEDEK).filter(x => /^\d{4}-\d\d-\d\d\.json$/.test(x)).sort().reverse()) try { const o = coz(path.join(YEDEK, y)); if (Array.isArray(o.veri.goals)) { yaz(f, o); return o; } } catch { }
+    return v;
+  }
+};
 const yaz = (f, o) => { const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(o, null, 1)); fs.renameSync(t, f); };
 const gun = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -83,7 +94,7 @@ const programTemizle = s => ({ ozet: kes(s.ozet, 300), gunler: (s.gunler || []).
 // Sık yapılan küçük işler hafif modelle, hedef planlama daha güçlü modelle çalışır.
 const ISLER = { '/api/sohbet': [SISTEM, SEMA, 'low', 90, gorevTemizle, 'haiku'], '/api/hedefsohbet': [PLAN_SISTEM, PLAN_SEMA, 'medium', 180, planTemizle, 'sonnet'], '/api/gunplani': [GUN_SISTEM, GUN_SEMA, 'low', 90, gunTemizle, 'haiku'], '/api/sabah': [SABAH_SISTEM, SABAH_SEMA, 'low', 90, sabahTemizle, 'haiku'], '/api/program': [PROGRAM_SISTEM, PROGRAM_SEMA, 'low', 300, programTemizle, 'sonnet'], '/api/haftaozet': [HAFTA_SISTEM, HAFTA_SEMA, 'low', 90, haftaTemizle, 'haiku'] };
 // posta: Gmail'deki kişisel bir raporu okuyan isteğe bağlı ekran; yalnızca Windows'ta, ayar.json'da "posta": true ise ya da hesap bağlıysa görünür.
-const ayar = () => ({ saat: '09:00', sinir: 40, posta: false, dil: 'tr', bildirim: true, aksam: '20:00', telefon: false, anahtar: '', ...oku(F.ayar, {}) });
+const ayar = () => { const a = { saat: '09:00', sinir: 40, posta: false, dil: 'tr', bildirim: true, aksam: '20:00', telefon: false, anahtar: '', ...oku(F.ayar, {}) }; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.saat)) a.saat = '09:00'; return a; };
 const ayarYaz = o => yaz(F.ayar, { ...oku(F.ayar, {}), ...o });
 // Kullanıcı İngilizceyi seçtiyse Claude'un yazdığı her şey İngilizce olsun; talimatlar Türkçe kalır.
 const EN_EK = '\n\nIMPORTANT: The user has chosen English. Write every text the user will see (messages, task names, reasons, summaries, notes, questions, options) in English, even though these instructions and the input are in Turkish.';
@@ -166,7 +177,8 @@ function haberYenile() {
 // Rapor gecikirse ya da internet yoksa 10 dakika arayla en fazla 3 kez daha denenir, sonra ertesi güne kalır.
 const DENEME = 4, ARA = 10 * 60e3;
 function tik() {
-  const s = new Date(); try { bildirimTik(s); } catch (e) { console.error('bildirim:', e.message); }
+  const s = new Date(); try { if (ayar().telefon && lanIpler().join() !== lanDinlenen) telefonAyarla(); } catch (e) { console.error('telefon:', e.message); }
+  try { bildirimTik(s); } catch (e) { console.error('bildirim:', e.message); }
   const [a, b] = ayar().saat.split(':').map(Number); if (s.getHours() * 60 + s.getMinutes() < a * 60 + b) return;
   let k = oku(F.sabah, {}); if (k.gun !== gun()) k = { gun: gun(), posta: 0, haber: 0, son: 0 };
   if (Date.now() - k.son < ARA) return;
@@ -243,13 +255,15 @@ async function guncellemeBak() {
 /* ---------- telefondan erişim: aynı Wi-Fi'deki cihazlar, anahtarlı bağlantıyla ---------- */
 // Yalnız evdeki gerçek ağ kartları; WSL, Hyper-V, VirtualBox, VMware, Docker gibi sanal bağdaştırıcılar dışarıda.
 const lanIpler = () => Object.entries(os.networkInterfaces()).filter(([ad]) => !/vEthernet|WSL|Hyper-V|VirtualBox|VMware|Docker|vboxnet|bridge|utun|tailscale|zerotier/i.test(ad)).flatMap(([, L]) => L).filter(a => a && a.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address)).map(a => a.address).sort((a, b) => b.startsWith('192.168.') - a.startsWith('192.168.'));
-let lanSunucular = [];
+// Wi-Fi uygulamadan sonra bağlanırsa ya da adres değişirse tik() yeniden kurar.
+let lanSunucular = [], lanDinlenen = '';
 function telefonAyarla() {
   for (const s of lanSunucular) s.close(); lanSunucular = [];
   for (const h of [...izinli]) if (!/^(127\.0\.0\.1|localhost):/.test(h)) izinli.delete(h);
   const a = ayar(); if (!a.telefon) return;
+  lanDinlenen = lanIpler().join();
   if (!a.anahtar) ayarYaz({ anahtar: crypto.randomBytes(6).toString('base64url') });
-  for (const ip of lanIpler()) { const s = http.createServer(isle); s.on('error', e => console.error('telefon:', e.message)); s.listen(PORT, ip); lanSunucular.push(s); izinli.add(`${ip}:${PORT}`); }
+  for (const ip of lanIpler()) { const s = http.createServer(isle); s.on('error', e => { lanDinlenen = ''; console.error('telefon:', e.message); }); s.listen(PORT, ip); lanSunucular.push(s); izinli.add(`${ip}:${PORT}`); }
 }
 const telefonAdresleri = () => { const a = ayar(); return a.telefon && a.anahtar ? lanIpler().map(ip => `http://${ip}:${PORT}/?k=${a.anahtar}`) : []; };
 const cerez = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[0]));

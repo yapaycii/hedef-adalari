@@ -48,6 +48,14 @@ function kaydet() {
     }
   });
 }
+// Başka pencerede ya da telefonda yapılan değişiklik, burada kaydedilmemiş bir şey ve açık bir form yokken alınır; yoksa buradaki ilk değişiklik 409 ile kaybolurdu.
+function tazele() {
+  kayitZinciri = kayitZinciri.then(async () => {
+    if (!D || bekliyor || mesgul()) return;
+    const r = await api('veri'); if (bekliyor || mesgul() || !r.veri || r.rev === rev) return;
+    rev = r.rev; D = r.veri; U.geri = null; gunuHazirla(); draw();
+  }).catch(() => { });
+}
 addEventListener('pagehide', () => { if (bekliyor) { const b = JSON.stringify({ rev, veri: D }); fetch('/api/veri', { method: 'PUT', keepalive: b.length < 6e4, headers: { 'Content-Type': 'application/json' }, body: b }); } });
 async function yukle() { const r = await api('veri'); rev = r.rev; D = r.veri || baslangic(U.today, r.baslangic); gunuHazirla(); }
 
@@ -685,12 +693,22 @@ document.addEventListener('input', e => {
   if (id === 'ntx' && U.goal) { (U.notTaslak ??= {})[U.goal] = value; return; }
   if (id === 'note') sayfa().note = value; else if (/^q\d$/.test(id)) sayfa().q[+id[1]] = value; else { if (id === 'addt') U.add.t = value; if (id === 'addw') U.add.w = value; if (id === 'addm') U.add.min = value; return; } save();
 });
+// Fotoğraf en çok 1600 piksele küçültülür; yoksa yedek dosyası tarayıcının sınırına sığmaz. Hareketli GIF ve açılamayan resim olduğu gibi gider.
+async function fotoYukle(f) {
+  let b = f;
+  if (f.type !== 'image/gif') try {
+    const r = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(r.width, r.height)), c = document.createElement('canvas');
+    c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); c.getContext('2d').drawImage(r, 0, 0, c.width, c.height); r.close();
+    const y = await new Promise(t => c.toBlob(t, 'image/webp', .85)); if (y && y.size < f.size) b = y;
+  } catch { }
+  return (await api('foto', { method: 'POST', headers: { 'Content-Type': b.type }, body: b })).ad;
+}
 document.addEventListener('change', async e => {
   if (e.target.id === 'atema') return temaSec(e.target.value);
   if (e.target.id === 'ptek') { const k = $('.tgun'); if (k) k.hidden = e.target.value !== 'gunler'; return; }
-  if (e.target.id === 'gfoto') { const t = T(e.target.dataset.id); if (!t) return; for (const f of e.target.files) try { gNotlar(t).push({ id: uid(), d: U.today, x: '', foto: (await api('foto', { method: 'POST', headers: { 'Content-Type': f.type }, body: f })).ad }); } catch (x) { toast(x.message); } gNotEsle(t); if (t.done) notAktar(t); save(); return gBilgiYenile(t); }
+  if (e.target.id === 'gfoto') { const t = T(e.target.dataset.id); if (!t) return; for (const f of e.target.files) try { gNotlar(t).push({ id: uid(), d: U.today, x: '', foto: await fotoYukle(f) }); } catch (x) { toast(x.message); } gNotEsle(t); if (t.done) notAktar(t); save(); return gBilgiYenile(t); }
   if (e.target.id !== 'ph') return; const s = sayfa();
-  for (const f of e.target.files) try { s.photos.push((await api('foto', { method: 'POST', headers: { 'Content-Type': f.type }, body: f })).ad); } catch (x) { toast(x.message); }
+  for (const f of e.target.files) try { s.photos.push(await fotoYukle(f)); } catch (x) { toast(x.message); }
   save(); draw();
 });
 Object.assign(V, EK.V); Object.assign(A, EK.A); Object.assign(F, EK.F); EK.sessiz.forEach(x => SESSIZ.add(x));
@@ -731,8 +749,8 @@ A.gnotsil = v => { const [id, nid] = v.split('|'), t = T(id); if (!t) return; t.
 SESSIZ.add('gnotsil');
 const mesgul = () => $('#dlg').open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 function gunDegisti(zorla) { const g = iso(new Date()); if (g !== U.today && (zorla || !mesgul())) { U.today = g; U.hafta = 0; U.pop = null; U.edit = null; U.jday = null; if ($('#dlg').open) $('#dlg').close(); gunuHazirla(); draw(); } }
-setInterval(() => gunDegisti(false), 20000);
-addEventListener('focus', () => gunDegisti(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden) gunDegisti(true); });
+setInterval(() => { gunDegisti(false); if (!document.hidden) tazele(); }, 20000);
+addEventListener('focus', () => { gunDegisti(true); tazele(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { gunDegisti(true); tazele(); } });
 setInterval(async () => { try { const e = P.rapor?.id; const z = U.haber?.zaman; P = await api('posta'); await haberAl(); U.durum = await api('durum'); if ((P.rapor?.id !== e || U.haber?.zaman !== z) && !mesgul()) draw(); } catch { } }, 120000);
 
 (async () => {

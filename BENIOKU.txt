@@ -58,9 +58,9 @@ NELER VAR
 
 GİZLİLİK
 --------
-Verilerin yalnız bu bilgisayarda, bu klasördeki "veri" klasöründe durur.
-Claude kullanıyorsan planlama için hedeflerin ve notların senin Claude
-hesabına gider; başka hiçbir yere gitmez.
+Verilerin bu bilgisayarda, bu klasördeki "veri" klasöründe durur. Claude ile
+kullanırsan hedeflerin, görev notların ve günlük yazıların plan hazırlansın
+diye kendi Claude hesabına gönderilir. Seçtiğin haber konuları Bing'de aranır.
 
 
 GÜNCELLEME
@@ -92,4 +92,6 @@ Afterwards, open the app with the "Hedef Adaları" shortcut on your desktop.
 On a Mac, use the files in the "Mac" folder (if it won't open: right-click >
 Open). If Windows says it protected your PC: "More info" > "Run anyway".
 
-Your data stays on this computer, in the "veri" folder.
+Your data is stored on this computer, in the "veri" folder. If you use Claude,
+your goals, task notes and journal entries are sent to your own Claude account
+to make your plan. The news topics you choose are searched on Bing.
