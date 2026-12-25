@@ -1,5 +1,3 @@
 # Kullanıcının kendi verileri bu klasörde oluşur; pakete girmez.
 veri/
 Notlar/
-# Başlatıcılar paketleme/paketle.py ile derlenir.
-*.exe

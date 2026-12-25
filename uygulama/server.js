@@ -215,10 +215,12 @@ let sonManifest = null;
 const kisaNot = x => x.length > 280 ? x.slice(0, 280).replace(/\s+\S*$/, '') + '…' : x;
 // Güncelleme paketi (Hedef-Adalari.zip) yalnız surum.json'daki deponun sürüm sayfasından indirilir
 const depo = () => (String(SURUM.denetim || '').match(/^https:\/\/api\.github\.com\/repos\/([\w.-]+\/[\w.-]+)\/releases\/latest$/) || [])[1];
-const guvenliPaket = u => !!(u && depo() && String(u).startsWith(`https://github.com/${depo()}/releases/download/`));
+// Hesap adı değişirse GitHub eski adresi yeni ada yönlendirir; o zaman yanıttaki sürüm sayfasının hesabı da kabul edilir (depo adı aynı kalmalı).
+const ghDepo = u => (String(u || '').match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/releases\//) || [])[1];
+const guvenliPaket = (u, sayfa) => { const d = depo(); if (!u || !d) return false; const izin = [d, ghDepo(sayfa)].filter(x => x && x.split('/')[1].toLowerCase() === d.split('/')[1].toLowerCase()).map(x => x.toLowerCase()); return izin.some(x => String(u).toLowerCase().startsWith(`https://github.com/${x}/releases/download/`)); };
 async function guncellemeKur() {
   if (!WIN) throw new Error('Kendiliğinden kurma yalnız Windows’ta var. Sürüm sayfasından indir.');
-  if (!sonManifest?.paket || !guvenliPaket(sonManifest.paket)) throw new Error('Önce güncellemeleri denetle.');
+  if (!sonManifest?.paket || !guvenliPaket(sonManifest.paket, sonManifest.sayfa)) throw new Error('Önce güncellemeleri denetle.');
   const r = await fetch(sonManifest.paket, { signal: AbortSignal.timeout(180e3), headers: { 'User-Agent': 'Hedef-Adalari' } }); if (!r.ok) throw new Error('Güncelleme indirilemedi.');
   const b = Buffer.from(await r.arrayBuffer());
   if (b.length > 40e6 || b[0] !== 0x50 || b[1] !== 0x4b || !b.includes('uygulama/server.js')) throw new Error('İndirilen dosya bir Hedef Adaları paketi değil.');
@@ -234,7 +236,7 @@ async function guncellemeBak() {
     // GitHub'daki son sürüm (releases/latest) ya da eski biçimde { surum, notlar, indir } bilgisi
     const gh = m.tag_name !== undefined, yeni = gh ? String(m.tag_name).replace(/^v/i, '') : m.surum;
     const paket = gh ? (m.assets || []).find(x => /^Hedef-Adalari\.zip$/i.test(x.name || ''))?.browser_download_url : '', indir = gh ? m.html_url : m.indir;
-    sonManifest = yeniMi(yeni, SURUM.surum) ? { surum: kes(yeni, 20), notlar: kisaNot(kes(gh ? m.body : m.notlar, 2000)), indir: /^https:\/\//.test(indir || '') ? indir : '', paket: WIN && guvenliPaket(paket) ? paket : '' } : null;
+    sonManifest = yeniMi(yeni, SURUM.surum) ? { surum: kes(yeni, 20), notlar: kisaNot(kes(gh ? m.body : m.notlar, 2000)), indir: /^https:\/\//.test(indir || '') ? indir : '', paket: WIN && guvenliPaket(paket, indir) ? paket : '', sayfa: indir } : null;
     return { surum: SURUM.surum, denetim: true, yeni: sonManifest && { surum: sonManifest.surum, notlar: sonManifest.notlar, indir: !!sonManifest.indir, kur: !!sonManifest.paket } };
   } catch { return { surum: SURUM.surum, denetim: true, hata: 'Güncelleme bilgisi alınamadı. İnternet bağlantını kontrol et.' }; }
 }

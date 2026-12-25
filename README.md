@@ -4,8 +4,8 @@ Bir yıllık hedeflerin tek yerde. Her hedef bir ada; çalıştıkça büyür. H
 
 ## İndir
 
-1. **[Hedef-Adalari.zip dosyasını indir](https://github.com/furkanax1246-dotcom/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)** (tek tıkla iner).
-2. İnen zip'i aç ve içindeki **Hedef Adaları** klasörünü masaüstüne sürükle. Zip'in içinden çalıştırırsan kurulum yapılmaz.
+1. **[Hedef-Adalari.zip dosyasını indir](https://github.com/yapaycii/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)** (tek tıkla iner). Bu sayfadaki yeşil **Code** düğmesi > **Download ZIP** de aynı işi görür.
+2. İnen zip'e sağ tıkla, **Tümünü ayıkla**'yı seç ve klasörü masaüstüne çıkar. Zip'in içinden çalıştırırsan kurulum yapılmaz.
 3. Klasördeki dosyalardan birine çift tıkla:
    - **Claude ile kur** (önerilen): Claude hedeflerini seninle konuşarak belirler, günlük planlarını o hazırlar. Ücretli bir Claude planı (Pro ya da Max) gerekir.
    - **Claude olmadan kur**: yapay zeka olmadan çalışır, planı uygulama kendisi böler.
@@ -20,7 +20,7 @@ Ayrıntılı kurulum ve sık sorulanlar zip'in içindeki `BENIOKU.txt` dosyasın
 
 Uygulamada **Ayarlar > Uygulama > Güncellemeleri denetle**'ye bas. Yeni sürüm varsa **Güncellemeyi kur** ile tek tıkla kurulur. Hedeflerin, günlüğün ve notların olduğu gibi kalır.
 
-Bütün sürümler ve yenilikler: [Sürümler sayfası](https://github.com/furkanax1246-dotcom/hedef-adalari/releases)
+Bütün sürümler ve yenilikler: [Sürümler sayfası](https://github.com/yapaycii/hedef-adalari/releases)
 
 ## Verilerin
 
@@ -32,4 +32,4 @@ Her şey kendi bilgisayarında, uygulama klasöründeki `veri` klasöründe duru
 
 Your goals for the year in one place. Each goal is an island that grows as you work. Every morning it suggests tasks for the time you have.
 
-**[Download Hedef-Adalari.zip](https://github.com/furkanax1246-dotcom/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)**, unzip it, move the **Hedef Adaları** folder to your desktop and double-click **Claude ile kur** (with Claude, needs a paid Claude plan) or **Claude olmadan kur** (without AI). Update from **Settings > App > Check for updates**. Your data stays on your computer.
+**[Download Hedef-Adalari.zip](https://github.com/yapaycii/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)**, unzip it, move the **Hedef Adaları** folder to your desktop and double-click **Claude ile kur** (with Claude, needs a paid Claude plan) or **Claude olmadan kur** (without AI). Update from **Settings > App > Check for updates**. Your data stays on your computer.

@@ -1,6 +1,6 @@
 {
- "surum": "1.4.0",
- "denetim": "https://api.github.com/repos/furkanax1246-dotcom/hedef-adalari/releases/latest",
- "notlar": "Görevlere öncelik verebilirsin; öncelikli görev üste çıkar, sıradaki görev “Sırada” diye işaretlenir. Plan onaylanınca her görevin yanında Claude ile konuşma düğmesi var. “Bugünü planla” önce neye odaklanmak istediğini sorar. Ana sayfanın sağındaki kartları “Hızlı erişimi düzenle” ile seçersin. Yazı girilen her yerde mikrofonla yazabilir, yeni sürümleri uygulamanın içinden tek tıkla kurabilirsin.",
- "notlar_en": "Tasks can have a priority; priority tasks move to the top and the next task is marked “Next”. After you confirm the plan, each task has a button to talk to Claude about it. “Plan today” first asks what you want to focus on. Choose the cards on the right of the home page with “Edit quick access”. Dictate wherever you can type, and install new versions from inside the app in one click."
+ "surum": "1.4.1",
+ "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
+ "notlar": "Kurulum dosyaları GitHub sayfasında doğrudan görünür: indirdiğin klasörde “Claude ile kur” ve “Claude olmadan kur” hazır. Güncelleme denetimi GitHub hesap adı değişse de çalışır.",
+ "notlar_en": "The installers are right on the GitHub page: the downloaded folder already has “Claude ile kur” and “Claude olmadan kur”. Update checks keep working even if the GitHub account name changes."
 }
