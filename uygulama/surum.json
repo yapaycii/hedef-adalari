@@ -1,6 +1,6 @@
 {
- "surum": "1.5.0",
+ "surum": "1.5.1",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Posta ekranına Cevapla düğmesi geldi: maili Claude ile konuş, cevabı birlikte yazın, sen onaylayınca gitsin. Yazı kutuları artık yazdıkça aşağı doğru uzuyor. Mail bağlama adımları bilgi düğmesine taşındı.",
- "notlar_en": "The Mail screen now has a Reply button: talk about the email with Claude, write the reply together, and send it when you approve. Text boxes grow downwards as you type. The mail setup steps moved behind an info button."
+ "notlar": "Gmail bağlantısını kaldırınca ya da başka hesap bağlayınca eski rapor artık ekranda kalmıyor. Rapor hazırlatma komutu da önceki günlerin maddelerini taşımıyor; komutu daha önce kurduysan bilgi düğmesinden yenisini kopyala.",
+ "notlar_en": "The old report no longer stays on screen after you disconnect Gmail or connect another account. The report command no longer carries over items from earlier days; if you already set it up, copy the new one from the info button."
 }

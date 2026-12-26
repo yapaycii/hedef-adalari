@@ -352,7 +352,7 @@ async function isle(req, res) {
         if (!/^[^\s@"\\]+@[^\s@"\\]+$/.test(kullanici) || !/^[\x21-\x7e]{8,}$/.test(sifre)) return json({ hata: 'Adresi ve 16 harfli uygulama şifresini kontrol et.' }, 400);
         const r = await mail.raporGetir({ kullanici, sifre }); // önce dene, çalışırsa sakla
         yaz(F.hesap, { kullanici, sifre: await sifrele(sifre) });
-        const d = postaOku(); if (r) d.rapor = { ...r, kaynak: 'mail' }; d.hata = null; d.kontrol = new Date().toISOString(); yaz(F.posta, d); return json(postaCevap(d));
+        const d = postaOku(); if (r) d.rapor = { ...r, kaynak: 'mail' }; else if (d.rapor?.kaynak === 'mail') d.rapor = null; /* önceki hesabın raporu kalmasın */ d.hata = null; d.kontrol = new Date().toISOString(); yaz(F.posta, d); return json(postaCevap(d));
       }
       case 'POST /api/posta/konu': { // mailin tamamı yalnız bilgisayarda açılır
         if (sadeceYerel()) return; const k = await konuGetir(String((await J()).anahtar || ''));
@@ -373,7 +373,10 @@ async function isle(req, res) {
           KONU.delete(anahtar); return json({ tamam: true, cevaplanan: oku(F.cevap, {}) });
         } finally { gonderiliyor = false; }
       }
-      case 'POST /api/posta/cikar': fs.rmSync(F.hesap, { force: true }); KONU.clear(); return json(postaCevap(postaOku()));
+      case 'POST /api/posta/cikar': {
+        fs.rmSync(F.hesap, { force: true }); KONU.clear(); await postaIsi; // süren kontrol eski raporu geri yazmasın
+        const d = postaOku(); if (d.rapor?.kaynak === 'mail') d.rapor = null; d.kontrol = d.hata = null; yaz(F.posta, d); return json(postaCevap(d));
+      }
       case 'GET /api/haber': return json(oku(F.haber, HABER0));
       case 'POST /api/haber/yenile': return json(await haberYenile());
       case 'POST /api/posta/ac': { // yalnızca son postadaki bağlantılar, Chrome'da (yoksa varsayılan tarayıcıda)
