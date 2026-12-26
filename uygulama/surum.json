@@ -1,6 +1,6 @@
 {
- "surum": "1.5.3",
+ "surum": "1.5.4",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Bazı raporlarda maillerin yanında çıkmayan Cevapla düğmesi geri geldi. Güncelledikten sonra Posta ekranında bir kez Şimdi kontrol et’e bas.",
- "notlar_en": "The Reply button, which was missing next to emails in some reports, is back. After updating, press Check now once on the Mail screen."
+ "notlar": "Posta ekranında artık önceki günlerin mailleri tutulmuyor: rapor gün boyunca durur, gün bitince silinir, sabah yenisi gelir.",
+ "notlar_en": "The Mail screen no longer keeps emails from earlier days: a report stays for the day, is removed when the day ends, and the new one arrives in the morning."
 }

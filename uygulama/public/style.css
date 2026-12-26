@@ -673,7 +673,6 @@ textarea.uz{min-height:0;resize:none;line-height:1.4;overflow-y:auto}
 dialog.chat .msg{white-space:pre-line}
 dialog.chat .hsf textarea.uz{min-height:0}
 dialog.chat [aria-pressed=true]{background:var(--blue);color:#fff}
-/* posta: aciliyet simgesi ve kapalı duran eski mailler */
+/* posta: aciliyet simgesi */
 .acbas{display:flex;align-items:center;gap:10px}.acl{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--on)}
 .acl.a0{background:var(--danger)}.acl.a1{background:var(--amber);color:#0b1b45}.acl.a2{background:#0034d3}.acl.a3{background:#51608a}
-.peski summary{cursor:pointer;padding:12px 0;color:var(--soft)}.peski>div+div{margin-top:18px}

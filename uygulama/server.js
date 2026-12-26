@@ -156,13 +156,19 @@ const sifrele = s => !WIN ? Promise.reject(new Error('Posta bağlantısı şimdi
 const sifreAc = s => !WIN ? Promise.reject(new Error('Posta bağlantısı şimdilik yalnızca Windows\'ta çalışıyor.')) : ps('$s = ConvertTo-SecureString ([Console]::In.ReadLine()); [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))', s);
 
 let postaIsi = null;
-const postaOku = () => oku(F.posta, { rapor: null, kontrol: null, hata: null });
+// Rapor yalnız kendi günü boyunca durur: gün bitince diskten de silinir, Gmail'deki dünkü rapor yeniden alınmaz.
+const bugunku = r => r && new Date(r.tarih).toDateString() === new Date().toDateString() ? r : null;
+function postaOku() {
+  const d = oku(F.posta, { rapor: null, kontrol: null, hata: null });
+  if (d.rapor && !bugunku(d.rapor)) { d.rapor = null; yaz(F.posta, d); }
+  return d;
+}
 function postaKontrol() {
   return postaIsi ??= (async () => {
     const h = oku(F.hesap, null), d = postaOku();
     if (!h) return d;
     try {
-      const r = await mail.raporGetir({ kullanici: h.kullanici, sifre: await sifreAc(h.sifre) });
+      const r = bugunku(await mail.raporGetir({ kullanici: h.kullanici, sifre: await sifreAc(h.sifre) }));
       if (r) d.rapor = { ...r, kaynak: 'mail' };
       d.hata = null;
     } catch (e) { d.hata = /ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN/.test(e.code || '') ? 'İnternet bağlantısı kurulamadı.' : e.message; }
@@ -200,7 +206,7 @@ function tik() {
   const [a, b] = ayar().saat.split(':').map(Number); if (s.getHours() * 60 + s.getMinutes() < a * 60 + b) return;
   let k = oku(F.sabah, {}); if (k.gun !== gun()) k = { gun: gun(), posta: 0, haber: 0, son: 0 };
   if (Date.now() - k.son < ARA) return;
-  const t = postaOku().rapor?.tarih, posta = fs.existsSync(F.hesap) && k.posta < POSTA_DENEME && !(t && new Date(t).toDateString() === s.toDateString()), haber = k.haber < DENEME && oku(F.haber, HABER0).tarih !== gun();
+  const posta = fs.existsSync(F.hesap) && k.posta < POSTA_DENEME && !postaOku().rapor, haber = k.haber < DENEME && oku(F.haber, HABER0).tarih !== gun();
   if (!posta && !haber) return;
   if (posta) k.posta++; if (haber) k.haber++; k.son = Date.now(); yaz(F.sabah, k);
   if (posta) postaKontrol().catch(e => console.error('posta:', e.message));
@@ -350,7 +356,7 @@ async function isle(req, res) {
       case 'POST /api/posta/hesap': {
         const g = await J(), kullanici = String(g.kullanici || '').trim(), sifre = String(g.sifre || '').replace(/\s/g, '');
         if (!/^[^\s@"\\]+@[^\s@"\\]+$/.test(kullanici) || !/^[\x21-\x7e]{8,}$/.test(sifre)) return json({ hata: 'Adresi ve 16 harfli uygulama şifresini kontrol et.' }, 400);
-        const r = await mail.raporGetir({ kullanici, sifre }); // önce dene, çalışırsa sakla
+        const r = bugunku(await mail.raporGetir({ kullanici, sifre })); // önce dene, çalışırsa sakla
         yaz(F.hesap, { kullanici, sifre: await sifrele(sifre) });
         const d = postaOku(); if (r) d.rapor = { ...r, kaynak: 'mail' }; else if (d.rapor?.kaynak === 'mail') d.rapor = null; /* önceki hesabın raporu kalmasın */ d.hata = null; d.kontrol = new Date().toISOString(); yaz(F.posta, d); return json(postaCevap(d));
       }

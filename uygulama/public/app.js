@@ -345,23 +345,7 @@ function takvim() {
   ${gunler.map(d => { const L = D.plans.filter(p => planVar(p, d)).sort((a, b) => (a.saat || '99').localeCompare(b.saat || '99')), acik = U.calAc === d, G2 = acik ? L : L.slice(0, 2); return `<div class="cd ${d === U.today ? 'now' : ''}"><span class="dd"><b>${dt(d).getDate()}</b><span>${GK[dt(d).getDay()]}</span></span><div class="cl">${G2.map(p => `<button class="ev" draggable="true" data-a="plan" data-v="${p.id}|${d}" title="${tx('Bugünün planına eklemek için görevlerin üstüne sürükle')}">${p.haftalik ? '<span class="tk" aria-label="' + tx('Tekrarlanan') + '">' + İ('tekrar') + '</span>' : ''}${p.saat ? `<b>${esc(p.saat)}</b> ` : ''}${esc(p.t)}</button>`).join('')}${L.length > 2 ? `<button class="evd" data-a="calac" data-v="${d}">${acik ? tx('Daha az') : tx('+{0} daha', L.length - 2)}</button>` : ''}</div><button class="ic" data-a="yeniplan" data-v="${d}" aria-label="${tx('{0} için plan ekle', kisa(d))}">${İ('arti')}</button></div>`; }).join('')}</section>`;
 }
 
-/* ---------- posta: maddenin günü ve bölümün aciliyeti ---------- */
-const POSTA_AY = ['ocak|january', 'şubat|february', 'mart|march', 'nisan|april', 'mayıs|may', 'haziran|june', 'temmuz|july', 'ağustos|august', 'eylül|september', 'ekim|october', 'kasım|november', 'aralık|december'];
-const POSTA_TARIH = new RegExp(`(\\d{1,2}) (${POSTA_AY.join('|')})(?![a-zçğıöşü])`, 'gi');
-// Mailin tarihi maddenin parantezinde yazar: "(adres, 25 Aralık 17.31)". Okunamazsa raporun günü sayılır.
-function postaGunu(k, rapor) {
-  const r = new Date(rapor);
-  for (const [, p] of `${k.ad} ${k.not}`.matchAll(/\(([^)]*)\)/g)) {
-    const g = [...p.matchAll(POSTA_TARIH)].map(m => {
-      const t = new Date(r.getFullYear(), POSTA_AY.findIndex(a => a.split('|').includes(m[2].toLocaleLowerCase('tr')) || a.split('|').includes(m[2].toLowerCase())), +m[1]);
-      if (t > r) t.setFullYear(t.getFullYear() - 1); // ocak raporundaki aralık maili
-      return t;
-    }).filter(t => r - t < 60 * 864e5); // ileri bir tarih son gündür, mailin günü değil
-    if (g.length) return iso(new Date(Math.max(...g)));
-  }
-  return iso(r);
-}
-const postaSec = (r, uygun) => r.bolum.map(b => ({ ...b, kayit: b.kayit.filter(k => uygun(postaGunu(k, r.tarih || Date.now()))) })).filter(b => b.kayit.length);
+/* ---------- posta: bölümün aciliyeti ---------- */
 const aciliyet = b => /acil olmayan|not urgent/i.test(b.baslik) ? 2 : /kritik|acil|critical|urgent/i.test(b.baslik) ? 0 : /işlem|yakında|action|soon/i.test(b.baslik) ? 1 : /önemli|important/i.test(b.baslik) ? 2 : 3;
 const aciliyetIkon = b => { const n = aciliyet(b); return `<span class="acl a${n}" aria-hidden="true">${İ(['uyari', 'saat', 'bayrak', 'bilgi'][n])}</span>`; };
 const mailSay = L => L.reduce((a, b) => a + b.kayit.filter(k => k.ad || k.link.length).length, 0);
@@ -407,9 +391,9 @@ const V = {
     return `<div class="stack"><div class="row geriler"><button class="geri" data-a="scr" data-v="bugun">${İ('ev')}${tx('Bugüne dön')}</button></div><div class="row sb"><h1>${tx('Hedeflerin')}</h1><button class="pri" data-a="hedefduz">${tx('Yeni hedef ekle')}</button></div><div class="goals">${D.goals.map(g => `<button class="goalc" data-a="goal" data-v="${esc(g.id)}"><div class="pic">${art(g)}${seriRozet(g)}</div><div><h2>${esc(g.name)}</h2><span class="small soft">${esc(g.aim)}${g.aim ? '. ' : ''}${g.tur === 'aliskanlik' ? alisMetin(g) : `${kisa(g.due)} ${g.due.slice(0, 4)}`}</span></div><div>${segs(g)}</div></button>`).join('') || `<p class="soft">${tx('Henüz hedef yok. Sağ üstten ilk hedefini ekle.')}</p>`}</div></div>`;
   },
   posta() {
-    const r = P.rapor, gunu = r?.tarih ? iso(new Date(r.tarih)) : null, taze = r ? postaSec(r, g => g >= U.today) : [], eskiler = r ? postaSec(r, g => g < U.today) : [], isli = mailSay(eskiler.filter(b => aciliyet(b) < 2));
-    return `<div class="bento"><section class="card stack"><div><h1>Sabah postası</h1><p class="soft">${r ? (gunu === U.today ? 'Bugünün raporu' : gunu ? `Son rapor: ${kisa(gunu)}` : 'Son rapor') : tx('Gmail’i bağlayınca raporun burada görünecek.')}</p></div>
-    ${r ? taze.length ? taze.map(postaBolum).join('') : `<p class="soft">${tx('Bugün gelen yeni mail yok.')}</p>` : ''}${eskiler.length ? `<details class="peski"><summary>${tx('Önceki günler')} · ${tx('{0} mail', mailSay(eskiler))}${isli ? ` · ${tx('{0} tanesi işlem bekliyor', isli)}` : ''}</summary>${eskiler.map(postaBolum).join('')}</details>` : ''}</section>
+    const r = P.rapor;
+    return `<div class="bento"><section class="card stack"><div><h1>Sabah postası</h1><p class="soft">${r ? tx('Bugünün raporu') : P.bagli ? tx('Bugünün raporu henüz gelmedi.') : tx('Gmail’i bağlayınca raporun burada görünecek.')}</p></div>
+    ${r ? r.bolum.map(postaBolum).join('') : ''}</section>
     <aside class="col"><section class="card next stack">${P.bagli ? `<div class="row sb"><h2>Gmail bağlı</h2>${bilgiDugme()}</div><p class="small soft">${esc(P.kullanici)}<br>${P.kontrol ? `Son kontrol: ${new Date(P.kontrol).toLocaleTimeString(DIL, { hour: '2-digit', minute: '2-digit' })}` : ''}. Rapor günde bir kez, saat ${esc(U.durum.saat)} olunca alınır.</p>${P.hata ? `<p class="err">${esc(P.hata)}</p>` : ''}<div class="row"><button class="pri" data-a="postabak">Şimdi kontrol et</button><button data-a="postacik">Bağlantıyı kaldır</button></div>`
       : `<div class="row sb"><h2>Gmail'i bağla</h2>${bilgiDugme()}</div><form class="stack" id="hesf"><div><label for="hk">Gmail adresin</label><input id="hk" type="email" autocomplete="off" required></div><div><label for="hs">Uygulama şifresi</label><input id="hs" type="password" autocomplete="off" required></div><p class="err" id="hese" hidden></p><div><button class="pri">Bağla</button></div></form><p class="small soft">Uygulama yalnız günlük raporunu ve “Cevapla” dediğin maili okur; sen onaylamadan mail göndermez. Şifre bu bilgisayarda şifreli saklanır.</p>`}</section>
     <section class="card"><details><summary>Raporu elle yapıştır</summary><form class="stack" id="yapf" style="margin-top:12px"><textarea id="yap" aria-label="Rapor metni" placeholder="Raporun tamamını buraya yapıştır" required></textarea><p class="err" id="yape" hidden></p><div><button>Göster</button></div></form></details></section></aside></div>`;
