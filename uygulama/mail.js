@@ -109,6 +109,8 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash
 const coz = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) => { if (e[0] !== '#') return ENT[e] ?? m; const n = /x/i.test(e[1]) ? parseInt(e.slice(2), 16) : +e.slice(1); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ''; });
 const temiz = s => s.replace(/\s+/g, ' ').trim();
 
+// Gmail bağlayıcısı bağlantıları google.com/url?q=… yönlendirmesine sarabilir; asıl adres çıkarılır.
+const asilAdres = u => { try { const x = new URL(u), q = /^(www\.)?google\.com$/i.test(x.hostname) && x.pathname === '/url' && x.searchParams.get('q'); return /^https?:\/\//i.test(q || '') ? q : u; } catch { return u; } };
 function satirlar(html) {
   html = html.replace(/<(style|script|head|title)\b[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
   const out = []; let cur = { t: '', b: '', l: [], tur: 'p' }, link = null, kalin = 0;
@@ -123,7 +125,7 @@ function satirlar(html) {
     else if (/^(p|div|ul|ol|table|tr|td|hr|section|blockquote)$/.test(tag)) bitir('p');
     else if (tag === 'b' || tag === 'strong') kalin = kapa ? Math.max(0, kalin - 1) : kalin + 1;
     else if (tag === 'a') {
-      if (!kapa) { const u = coz((p.match(/href\s*=\s*("([^"]*)"|'([^']*)')/i) || []).slice(2).find(Boolean) || ''); link = { ad: '', u: /^https?:\/\//i.test(u) ? u : '' }; }
+      if (!kapa) { const u = coz((p.match(/href\s*=\s*("([^"]*)"|'([^']*)')/i) || []).slice(2).find(Boolean) || ''); link = { ad: '', u: /^https?:\/\//i.test(u) ? asilAdres(u) : '' }; }
       else if (link) { const ad = temiz(link.ad); if (link.u && ad) cur.l.push({ ad: ad.slice(0, 120), u: link.u }); else cur.t += ad; link = null; }
     }
   }
@@ -132,7 +134,7 @@ function satirlar(html) {
 }
 function duzSatirlar(txt) {
   return txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(s => {
-    const l = []; s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (_, ad, u) => (l.push({ ad, u }), '')).replace(/<?(https?:\/\/[^\s>)]+)[>)]?/g, (_, u) => (l.push({ ad: 'Bağlantıyı aç', u }), ''));
+    const l = []; s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (_, ad, u) => (l.push({ ad, u: asilAdres(u) }), '')).replace(/<?(https?:\/\/[^\s>)]+)[>)]?/g, (_, u) => (l.push({ ad: 'Bağlantıyı aç', u: asilAdres(u) }), ''));
     const bas = /^(#{1,6}\s+|\d+[.)]\s+)/.test(s) && !l.length, li = /^[-*•]\s+/.test(s);
     const b = (s.match(/\*\*(.+?)\*\*/) || [])[1] || '';
     return { tur: bas ? 'h2' : li ? 'li' : 'p', t: temiz(s.replace(/^(#{1,6}|[-*•])\s+/, '').replace(/\*\*/g, '')), b, l };

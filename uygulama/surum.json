@@ -1,6 +1,6 @@
 {
- "surum": "1.5.2",
+ "surum": "1.5.3",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Posta ekranında artık yalnız bugün gelen mailler duruyor; öncekiler altta kapalı bir satırda. Her başlığın solunda ne kadar acil olduğunu gösteren bir simge var.",
- "notlar_en": "The Mail screen now shows only today’s emails; earlier ones sit in a closed row below. Each heading has an icon showing how urgent it is."
+ "notlar": "Bazı raporlarda maillerin yanında çıkmayan Cevapla düğmesi geri geldi. Güncelledikten sonra Posta ekranında bir kez Şimdi kontrol et’e bas.",
+ "notlar_en": "The Reply button, which was missing next to emails in some reports, is back. After updating, press Check now once on the Mail screen."
 }
