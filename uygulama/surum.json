@@ -1,6 +1,6 @@
 {
- "surum": "1.5.1",
+ "surum": "1.5.2",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Gmail bağlantısını kaldırınca ya da başka hesap bağlayınca eski rapor artık ekranda kalmıyor. Rapor hazırlatma komutu da önceki günlerin maddelerini taşımıyor; komutu daha önce kurduysan bilgi düğmesinden yenisini kopyala.",
- "notlar_en": "The old report no longer stays on screen after you disconnect Gmail or connect another account. The report command no longer carries over items from earlier days; if you already set it up, copy the new one from the info button."
+ "notlar": "Posta ekranında artık yalnız bugün gelen mailler duruyor; öncekiler altta kapalı bir satırda. Her başlığın solunda ne kadar acil olduğunu gösteren bir simge var.",
+ "notlar_en": "The Mail screen now shows only today’s emails; earlier ones sit in a closed row below. Each heading has an icon showing how urgent it is."
 }
