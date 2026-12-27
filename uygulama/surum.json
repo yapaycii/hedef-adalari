@@ -1,6 +1,6 @@
 {
- "surum": "1.8.0",
+ "surum": "1.9.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Ana sayfa artık adaların: Bugün listesi sağda kart oldu; taşır, küçültür ya da kapatırsın. Görev, ada ve plan için Ekle düğmesi ya da sağ tık. Görevler sürüklenerek sıralanır, notların tümü kartta açılır ve silinir, biten günlük ada kaldırılır.",
- "notlar_en": "The home page is now all islands: Today’s list is a card on the right you can move, collapse or hide. Use Add or right-click for tasks, islands and plans. Drag tasks to reorder, see and delete all notes in the card, remove finished daily islands."
+ "notlar": "Adalar alanı küçüldü; kenarından sürükleyip istediğin boya getirirsin. Kartlar yan yana durur, uzun listeler kendi içinde kayar, bitenler ayrı toplanır. Nota basınca not pencerede açılır; metni ve adası orada değişir. Öteki ekranlar da çok daha az kaydırılır.",
+ "notlar_en": "The island area is smaller; drag its edge to any size you like. Cards sit side by side, long lists scroll inside their card and finished tasks are grouped. Tap a note to open it in a window and change its text or island. Other screens need far less scrolling."
 }

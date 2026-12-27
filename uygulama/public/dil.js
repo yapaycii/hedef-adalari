@@ -4,6 +4,13 @@
 const DIL = window.DIL === 'en' ? 'en' : 'tr';
 document.documentElement.lang = DIL;
 const EN = {
+  /* 1.9.0 */
+  "Notu aç": "Open note",
+  "Bitenler": "Finished",
+  "{0} haber daha": "{0} more stories",
+  "Adalar alanının boyu": "Size of the island area",
+  "Sürükleyerek boyutlandır, çift tıklayınca ilk boyuna döner": "Drag to resize, double-click to reset",
+  "Alanın kenarını sürükleyerek büyüt ya da küçült.": "Drag the edge of the area to make it bigger or smaller.",
   /* 1.8.0 */
   "Bugünün görevleri": "Today’s tasks",
   "Görev, yeni ada ya da günün planı: hepsi burada.": "A task, a new island or a plan for the day: it’s all here.",
