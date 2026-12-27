@@ -4,6 +4,10 @@
 const DIL = window.DIL === 'en' ? 'en' : 'tr';
 document.documentElement.lang = DIL;
 const EN = {
+  /* 1.10.0 */
+  "Adaları üste al": "Islands on top",
+  "Adaları yana al": "Islands on the side",
+  "Geniş ekranda adaları üste ya da yana alabilirsin.": "On a wide screen you can put the islands on top or on the side.",
   /* 1.9.0 */
   "Notu aç": "Open note",
   "Bitenler": "Finished",

@@ -1,6 +1,6 @@
 {
- "surum": "1.9.0",
+ "surum": "1.10.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Adalar alanı küçüldü; kenarından sürükleyip istediğin boya getirirsin. Kartlar yan yana durur, uzun listeler kendi içinde kayar, bitenler ayrı toplanır. Nota basınca not pencerede açılır; metni ve adası orada değişir. Öteki ekranlar da çok daha az kaydırılır.",
- "notlar_en": "The island area is smaller; drag its edge to any size you like. Cards sit side by side, long lists scroll inside their card and finished tasks are grouped. Tap a note to open it in a window and change its text or island. Other screens need far less scrolling."
+ "notlar": "Tam ekranda düzeni artık sen seçersin: adalar üstte, kartlar altta ya da ikisi yan yana. Kartların altındaki düğmeden ya da adaların orada sağ tıkla değiştir. Alanın kenarını sürükleyerek adaları büyütür ya da küçültürsün; seçimin hatırlanır.",
+ "notlar_en": "You now choose the full-screen layout: islands on top with cards below, or both side by side. Switch with the button under the cards or by right-clicking near the islands. Drag the edge of the area to resize the islands; your choice is remembered."
 }

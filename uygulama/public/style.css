@@ -731,7 +731,7 @@ body.surukle .garden,.garden.birak{outline:2px dashed #0034d366;outline-offset:-
 
 @media(pointer:coarse){.eklep{min-height:44px}}
 #planb .ipop-ic{left:auto;right:0;width:min(270px,80vw)}
-@media(min-width:1081px){.bento>.col:first-child:has(>.garden:only-child){position:sticky;top:16px}}
+[data-yer=yan] .bento>.col:first-child:has(>.garden:only-child){position:sticky;top:16px}
 @media(max-width:600px){.garden .meter{width:30px}.garden .pill{padding-inline:12px}}
 
 /* ---------- 1.9.0: az kaydırma. Uzun liste kendi kartında kayar (.kay), kartlar yan yana dizilir, adaların boyu ayarlanır ---------- */
@@ -741,7 +741,7 @@ body.surukle .garden,.garden.birak{outline:2px dashed #0034d366;outline-offset:-
 .hzk .mail{align-content:start;min-height:0;padding-block:18px}.mail .hzb,.mail .hzb button,.mail .hzb .i{color:#fff}
 .hzk .cd{min-height:44px;padding-block:3px}
 .bento>.col:has(>.hzk){display:block;columns:270px 3;column-gap:14px}
-.bento>.col>.hzk,.bento>.col>.hizlib{break-inside:avoid;margin-bottom:14px}
+.bento>.col>.hzk,.bento>.col>.hizlid{break-inside:avoid;margin-bottom:14px}
 .boyt{position:absolute;z-index:3;touch-action:none;display:grid;place-items:center}
 .boyt::before{content:"";border-radius:9px;background:var(--soft);opacity:.45;transition:opacity .15s}
 .boyt:hover::before,.boyt:focus-visible::before,.boyt:active::before{opacity:1;background:var(--blue)}
@@ -752,24 +752,27 @@ body.surukle .garden,.garden.birak{outline:2px dashed #0034d366;outline-offset:-
 .isi{max-width:430px}
 .haberg{display:block;columns:320px;column-gap:14px}.haberg>.card{break-inside:avoid;margin-bottom:14px}
 .kat>summary>.acbas{display:inline-flex;vertical-align:middle}
-@media(max-width:1080px){
-.garden{padding-bottom:30px}
-.garden .isle svg{height:var(--ab,76px)}.garden .daily .isle svg{height:calc(var(--ab,76px)*.75)}
-.garden .daily{display:flex;overflow-x:auto;overflow-y:hidden}.garden .daily .isle{flex:0 0 104px}
-.garden .trees{overflow:visible;grid-template-columns:repeat(auto-fit,minmax(max(var(--ab,76px),calc(100%/var(--n) - 5px)),1fr))}
-.boyt{left:0;right:0;bottom:0;height:28px;cursor:ns-resize}.boyt::before{width:44px;height:5px}
-}
+/* düzen: data-yer=ust altlı üstlü, data-yer=yan yan yana (app.js, boyUygula) */
+[data-yer=ust] .bento:has(>.col>.garden){grid-template-columns:minmax(0,1fr)}
+[data-yer=ust] .garden{padding-bottom:30px}
+[data-yer=ust] .garden .isle svg{height:var(--ab,76px)}[data-yer=ust] .garden .daily .isle svg{height:calc(var(--ab,76px)*.75)}
+[data-yer=ust] .garden .daily{display:flex;overflow-x:auto;overflow-y:hidden}[data-yer=ust] .garden .daily .isle{flex:0 0 max(104px,calc(var(--ab,76px)*.95))}
+[data-yer=ust] .garden .trees{overflow:visible;grid-template-columns:repeat(auto-fit,minmax(max(var(--ab,76px),calc(100%/var(--n) - 5px)),1fr))}
+[data-yer=ust] .boyt{left:0;right:0;bottom:0;height:28px;cursor:ns-resize}[data-yer=ust] .boyt::before{width:44px;height:5px}
+[data-yer=yan] .bento:has(>.col>.garden){grid-template-columns:minmax(0,var(--ae,48%)) minmax(0,1fr)}
+[data-yer=yan] .bento:has(>.col>.garden):not(:has(.hzk)){grid-template-columns:minmax(0,1fr)}[data-yer=yan] .bento:not(:has(.hzk)) .boyt{display:none}
+[data-yer=yan] .garden:has(.isle){height:calc(100dvh - 32px);display:flex;flex-direction:column}[data-yer=yan] .garden>.row{flex:none}[data-yer=yan] .garden>.trees{flex:1 1 auto;min-height:160px}[data-yer=yan] .garden>.rel:has(>.daily){flex:0 9 auto;min-height:118px;display:grid}
+[data-yer=yan] .garden .trees{grid-template-columns:repeat(auto-fit,minmax(max(112px,calc(100%/var(--n) - 6px)),1fr));align-content:space-evenly;padding-top:26px}
+[data-yer=yan] .garden .trees .isle svg{height:clamp(92px,18dvh,170px)}
+[data-yer=yan] .garden .trees,[data-yer=yan] .garden .daily{grid-auto-rows:max-content}
+[data-yer=yan] .garden .daily{min-height:0;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}[data-yer=yan] .garden .daily .isle svg{height:clamp(60px,10dvh,96px)}
+[data-yer=yan] .boyt{right:0;top:0;bottom:0;width:16px;cursor:ew-resize}[data-yer=yan] .boyt::before{width:5px;height:56px}
 @media(min-width:1081px){
-.bento:has(>.col>.garden){grid-template-columns:minmax(0,var(--ae,48%)) minmax(0,1fr)}
-.bento:has(>.col>.garden):not(:has(.hzk)){grid-template-columns:minmax(0,1fr)}.bento:not(:has(.hzk)) .boyt{display:none}
-.garden:has(.isle){height:calc(100dvh - 32px);display:flex;flex-direction:column}.garden>.row{flex:none}.garden>.trees{flex:1 1 auto;min-height:160px}.garden>.rel:has(>.daily){flex:0 9 auto;min-height:118px;display:grid}
-.garden .trees{grid-template-columns:repeat(auto-fit,minmax(max(112px,calc(100%/var(--n) - 6px)),1fr));align-content:space-evenly;padding-top:26px}
-.garden .trees .isle svg{height:clamp(92px,18dvh,170px)}
-.garden .trees,.garden .daily{grid-auto-rows:max-content}
-.garden .daily{min-height:0;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.garden .daily .isle svg{height:clamp(60px,10dvh,96px)}
-.boyt{right:0;top:0;bottom:0;width:16px;cursor:ew-resize}.boyt::before{width:5px;height:56px}
 .tut{width:24px}
 .tl.kay{max-height:max(260px,calc(100dvh - 170px))}
+[data-yer=ust] .hzk .tl.kay{max-height:max(240px,44dvh)}
+[data-yer=ust] .bento>.col:has(>.hzk){column-count:2}[data-yer=ust] .bento>.col:has(>.hzk~.hzk~.hzk){column-count:3}[data-yer=ust] .bento>.col:has(>.hzk~.hzk~.hzk~.hzk){column-count:4}
+[data-yer=ust] .bento>.col>.hizlid{column-span:all;padding-top:14px}
 .yan{position:sticky;top:16px;max-height:calc(100dvh - 32px)}
 #jeski{max-height:calc(100dvh - 90px)}
 .notb{grid-template-columns:320px minmax(0,1fr)!important}
