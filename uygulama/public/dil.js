@@ -5,6 +5,11 @@ const DIL = window.DIL === 'en' ? 'en' : 'tr';
 document.documentElement.lang = DIL;
 const EN = {
   /* 1.8.0 */
+  "Bugünün görevleri": "Today’s tasks",
+  "Görev, yeni ada ya da günün planı: hepsi burada.": "A task, a new island or a plan for the day: it’s all here.",
+  "Adaların olduğu yere sağ tıklayınca da aynı menü açılır.": "Right-clicking around the islands opens the same menu.",
+  "Yuvarlağa basınca görev biter, tutup sürükleyince sırası değişir.": "Tap the circle to finish a task, drag it to change the order.",
+  "Bir planı bugünün listesine ya da adalara sürükleyerek bugüne alırsın.": "Drag a plan onto today’s list or the islands to do it today.",
   "Sürükleyerek sırala": "Drag to reorder",
   "sürükle ya da ok tuşlarıyla taşı": "drag or use the arrow keys to move",
   "Son 3": "Last 3",
@@ -21,7 +26,7 @@ const EN = {
   "aşağı taşı": "move down",
   "Yeni ada ekle": "Add a new island",
   "Başlığa basınca kart küçülür, sürükleyince yeri değişir.": "Tap a card’s title to collapse it, drag it to move it.",
-  "Adaların olduğu yere sağ tıklayarak da yeni ada eklersin.": "You can also right-click around the islands to add a new one.",
+  
   /* 1.6.0 */
   "Ne çalışmak istediğini anlat ya da elindeki programı yapıştır.": "Describe what you want to study, or paste a program you already have.",
   "Programı satır satır yaz, her satır bir konu olsun.": "Write the program line by line, one topic per line.",
@@ -37,7 +42,7 @@ const EN = {
   "Yeni hazır görev": "New ready-made task",
   "Hedefsiz": "No goal",
   "Bu aramada not yok.": "No notes match.",
-  "{0}/{1} bitti": "{0}/{1} done",
+  
   "{0} kaldı": "{0} left",
   "Bugün için görev yok. Gününü planla ya da bir görev ekle.": "No tasks for today. Plan your day or add a task.",
   "Hepsi": "All",
@@ -67,16 +72,16 @@ const EN = {
   "Notların, programın ve Claude da orada.": "Your notes, program and Claude are there too.",
   "Üstündeki yıldızlar bugünkü görevlerin.": "The stars above it are today’s tasks.",
   "Bütün hedeflerini görmek ya da yenisini eklemek için buraya bas.": "Tap here to see all your goals or add a new one.",
-  "“Bugünü planla” ile vaktini seç; görevler doğrudan adalarına gelir.": "Use “Plan today” to set your time; tasks go straight to your islands.",
-  "“Görev ekle” ile kendi işini yaz. Hedefsiz iş de olur.": "Use “Add task” for your own tasks, with or without a goal.",
+  
+  
   "Claude yalnız sen bir düğmeye bastığında çalışır.": "Claude runs only when you press a button.",
-  "Yuvarlağa basınca görev biter.": "Tap the circle to finish a task.",
+  
   "Göreve basınca adası açılır; orada değiştirirsin.": "Tap a task to open its island and change it there.",
   "Yanlışlıkla çıkardığını “Geri al” ile geri getirirsin.": "Removed something by mistake? “Undo” brings it back.",
   "Üst üste görev bitirdiğin gün sayısı.": "How many days in a row you finished a task.",
   "Basınca Özet açılır.": "Tap it to open the Summary.",
   "Artı ile güne plan eklersin, istersen tekrarlanır.": "Use plus to add a plan to a day; it can repeat.",
-  "Bir planı bugünün listesine sürükleyerek bugüne alırsın.": "Drag a plan onto today’s list to do it today.",
+  
   "Sağda hangi kartların duracağını sen seçersin.": "You choose which cards appear on the right.",
   "Notlar: bütün hedeflerin notları, hedefsiz notlar ve günlüğün.": "Notes: notes from every goal, notes without a goal, and your journal.",
   "Takvim, Özet, Haberler ve Ayarlar da burada.": "Calendar, Summary, News and Settings are here too.",

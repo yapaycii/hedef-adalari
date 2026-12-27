@@ -1,6 +1,6 @@
 {
  "surum": "1.8.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Bugünün görevlerini tutup sürükleyerek sıralarsın. Son notlar kartında bütün notlar açılır, X ile silinir. Biten günlük adalar sağ tıkla kaldırılır; görev bitmiş sayılmaya devam eder.",
- "notlar_en": "Drag today's tasks to reorder them. The Recent notes card can show all notes and delete them with X. Remove finished daily islands with a right-click; the task still counts as done."
+ "notlar": "Ana sayfa artık adaların: Bugün listesi sağda kart oldu; taşır, küçültür ya da kapatırsın. Görev, ada ve plan için Ekle düğmesi ya da sağ tık. Görevler sürüklenerek sıralanır, notların tümü kartta açılır ve silinir, biten günlük ada kaldırılır.",
+ "notlar_en": "The home page is now all islands: Today’s list is a card on the right you can move, collapse or hide. Use Add or right-click for tasks, islands and plans. Drag tasks to reorder, see and delete all notes in the card, remove finished daily islands."
 }

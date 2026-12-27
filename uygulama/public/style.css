@@ -380,8 +380,6 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .ib:hover{background:#0034d32b;color:var(--blue)}
 .ib.tehlike:hover{background:#d3333322;color:var(--danger)}
 .ibs{gap:6px;flex-wrap:nowrap}
-.pbas{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.pbas h1{margin:0}
 .task.acik .gac svg.i{transform:rotate(180deg)}
 .gayr{display:grid;gap:4px;margin-top:8px;padding:10px 12px;border-radius:12px;background:#0034d30d}
 .gayr .quiet{min-height:0;padding:0;color:var(--blue);font-weight:500;background:none}
@@ -390,7 +388,6 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 [data-tema=koyu] .lite,[data-tema=koyu] .ib{background:#ffffff12;color:#b9c8ff}
 [data-tema=koyu] .lite:hover,[data-tema=koyu] .ib:hover{background:#ffffff22;color:#fff}
 [data-tema=koyu] .gayr{background:#ffffff0d}
-.pbas-s{display:flex;align-items:center;gap:10px}
 .ipop{position:relative;display:inline-flex}
 .ipop-ic{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:min(340px,80vw);display:none;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card);box-shadow:0 10px 30px #0b1b4530;font-size:var(--fs-s);line-height:1.45;color:var(--ink)}
 .ipop:hover .ipop-ic,.ipop:focus-within .ipop-ic{display:grid}
@@ -449,7 +446,7 @@ dialog .row.sb:has(>.kapatx)>h2{flex:1;min-width:0;margin:0;overflow-wrap:anywhe
 .daily{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;overflow:visible;padding:2px 0 0}
 .daily .isle{flex:none;width:min(118px,100%);justify-self:center}
 @media(max-width:640px){.daily{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.onayli .pbas h1{animation:onayb .7s ease-out}
+
 .onayli .task{animation:onayg .55s cubic-bezier(.2,.8,.2,1) both}
 .onayli .task:nth-child(2){animation-delay:.06s}
 .onayli .task:nth-child(3){animation-delay:.12s}
@@ -461,7 +458,7 @@ dialog .row.sb:has(>.kapatx)>h2{flex:1;min-width:0;margin:0;overflow-wrap:anywhe
 @keyframes onayg{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
 @keyframes onayb{0%{opacity:.3;transform:translateX(-6px)}100%{opacity:1;transform:none}}
 @keyframes onayc{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:none}}
-@media(prefers-reduced-motion:reduce){.onayli .task,.onayli .ck,.onayli .pbas h1{animation:none}}
+@media(prefers-reduced-motion:reduce){.onayli .task,.onayli .ck{animation:none}}
 [data-tema=koyu] .ib.duz{background:#5a86ff2e;color:#c3d3ff}
 [data-tema=koyu] .ib.duz:hover{background:#5a86ff4d;color:#fff}
 [data-tema=koyu] .zbtn{background:#5a86ff3d;color:#dfe7ff}
@@ -726,3 +723,14 @@ body:has(#zmn:not([hidden]))>#toast{bottom:212px}}
 .hnots{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px}
 .hnots .ic{background:none;color:var(--soft)}.hnots .ic:hover{color:var(--danger)}
 .hnotl.hepsi{max-height:60vh;overflow-y:auto}.hepsi .hnotk span{white-space:pre-wrap}
+
+/* ada odaklı ana sayfa: liste sağda kart, sol taraf bahçe */
+.eklep{min-height:0;cursor:pointer;color:var(--ink);font-weight:600;gap:6px}.eklep .i{width:16px;height:16px}
+#sagm button:disabled{opacity:.5;cursor:default}
+body.surukle .garden,.garden.birak{outline:2px dashed #0034d366;outline-offset:-6px}.garden.birak{outline-color:var(--blue)}
+@media(min-width:1081px){.bento .garden:has(.isle){min-height:calc(100vh - 32px);grid-template-rows:auto 1fr auto}.garden .trees{align-content:space-evenly}.garden .trees .isle svg{height:clamp(110px,24vh,230px)}.garden .daily .isle{width:min(160px,100%)}.garden .daily .isle svg{height:clamp(88px,14vh,130px)}}
+@media(pointer:coarse){.eklep{min-height:44px}}
+#planb .ipop-ic{left:auto;right:0;width:min(270px,80vw)}
+@media(min-width:1081px){.bento>.col:first-child:has(>.garden:only-child){position:sticky;top:16px}}
+@media(max-width:600px){.garden .meter{width:30px}.garden .pill{padding-inline:12px}}
+@media(min-width:1081px){.bento:not(:has(.hzk)){grid-template-columns:minmax(0,1fr)}.bento:not(:has(.hzk)) .garden:has(.isle){min-height:calc(100vh - 82px)}}
