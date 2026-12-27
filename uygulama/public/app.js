@@ -177,7 +177,7 @@ function oneriYap(id) {
   else if (t && !t.done) { if (t.planId) d.dropped.push(t.planId); if (o.tur === 'cikar') d.tasks = d.tasks.filter(x => x !== t); else Object.assign(t, { t: o.t, min: o.min, planId: null, sabit: true, oneri: false, why: 'Günlüğüne göre değişti' }); }
   save(); toast(tx(o.tur === 'takvim' ? 'Takvime eklendi' : 'Görevlerin güncellendi'));
 }
-function gunCiz() { if (U.scr !== 'bugun') return; const o = document.activeElement?.id; draw(); if (o && /^(add|et|em|eg)/.test(o)) $('#' + o)?.focus({ preventScroll: true }); }
+function gunCiz() { if (U.scr !== 'bugun') return; const o = document.activeElement?.id; draw(); if (o && /^(add|et|em|eg|hzn)/.test(o)) $('#' + o)?.focus({ preventScroll: true }); }
 function oner() {
   const d = bugun(); d.tasks = kalici(d);
   let kalan = d.budget - d.tasks.reduce((a, t) => a + t.min, 0);
@@ -388,13 +388,11 @@ const notSekme = () => `<div class="row chips" role="group" aria-label="${tx('No
 const V = {
   bugun() {
     const d = bugun(), n = d.tasks.length, done = d.tasks.filter(t => t.done).length, kalan = d.tasks.reduce((a, t) => a + (t.done ? 0 : t.min), 0);
-    const cevap = mailSay(P.rapor?.bolum.filter(b => aciliyet(b) < 2) || []);
     return `<div class="bento"><div class="col">${garden()}${D.goals.length ? '' : bosKart()}${haftaKarti()}${d.oneriler?.length ? `<section class="card stack"><div><h2>${tx('Günlüğünü okudum, sana sormak istediklerim var')}</h2></div>${d.oneriler.map(o => `<div class="soru"><div>${esc(o.soru)}<div class="small soft">${esc(oneriOzet(o))}</div></div><div class="row"><button class="pri" data-a="onyap" data-v="${o.id}">${tx('Yapalım')}</button><button data-a="onred" data-v="${o.id}">${tx('Geçelim')}</button></div></div>`).join('')}</section>` : ''}<section class="card stack bl${U.onayli ? ' onayli' : ''}" id="planb"><div class="pbas"><div class="pbas-s"><h1>${tx('Bugün')}</h1>${n ? `<span class="small soft">${tx('{0}/{1} bitti', done, n)}${kalan ? ', ' + tx('{0} kaldı', kisaSure(kalan)) : ''}</span>` : ''}${d.ozet && !PL.bekle ? `<span class="ipop"><button class="ib" aria-label="${tx('Plan bilgisi')}" aria-describedby="pbilgi">${İ('bilgi')}</button><span class="ipop-ic" id="pbilgi" role="tooltip"><span>${esc(d.ozet)}</span></span></span>` : ''}</div><div class="row"><button class="ikm ${n ? 'lite' : 'pri'}" data-a="gunplanla" ${PL.bekle ? 'disabled' : ''}>${İ('planla')}${tx('Bugünü planla')}</button><button class="ikm lite eklb" data-a="gorevekle">${İ('ekle')}${tx('Görev ekle')}</button></div></div>
     ${PL.bekle ? `<div class="row bek" role="status"><span>${tx('Claude son yaptıklarına bakıp bugünü planlıyor…')}</span><button class="lite" data-a="hizli">${tx('Beklemeden öner')}</button></div>` : ''}${PL.hata ? `<p class="err">${esc(PL.hata)}</p>` : ''}${d.uyari && G(d.uyari.hedef) && !PL.bekle ? `<div class="row bek"><span><b>${esc(G(d.uyari.hedef).name)}:</b> ${esc(d.uyari.metin)}</span><button class="lite" data-a="konus" data-v="${esc(d.uyari.hedef)}">${tx('Claude ile konuş')}</button></div>` : ''}
     ${done && done === n ? `<p class="fin" role="status"><b>${tx('Bugünün bütün görevlerini bitirdin, tebrikler!')}</b></p>` : ''}
     ${n ? `<div>${[...d.tasks].sort(oncSira).map(t => gorevSatir(t)).join('')}</div>` : PL.bekle ? '' : `<p class="soft">${tx('Bugün için görev yok. Gününü planla ya da bir görev ekle.')}</p>`}</section></div>
-    <aside class="col">${hizliGoster('takvim') ? takvim() : ''}${hizliGoster('posta') ? `<section class="card mail">${squig}<h2>Sabah postası</h2><p>${P.rapor ? cevap ? `${cevap} konu senden işlem bekliyor.` : 'Acil bir şey yok.' : P.bagli ? 'Henüz rapor gelmedi.' : 'Gmail henüz bağlı değil.'}</p><button data-a="scr" data-v="posta">${P.rapor || P.bagli ? 'Raporu oku' : 'Bağla'}</button></section>` : ''}
-    ${hizliGoster('haber') ? oneCikan() : ''}${hizliEk()}<button type="button" class="lite hizlib ikm" data-a="hizliduz">${İ('duzenle')}${tx('Hızlı erişimi düzenle')}</button></aside></div>`;
+    <aside class="col">${hizliKartlar()}<button type="button" class="lite hizlib ikm" data-a="hizliduz">${İ('duzenle')}${tx('Hızlı erişimi düzenle')}</button></aside></div>`;
   },
   hedef() {
     return `<div class="stack"><div class="row geriler"><button class="geri" data-a="scr" data-v="bugun">${İ('ev')}${tx('Bugüne dön')}</button></div><div class="row sb"><h1>${tx('Hedeflerin')}</h1><button class="pri" data-a="hedefduz">${tx('Yeni hedef ekle')}</button></div><div class="goals">${D.goals.map(g => `<button class="goalc" data-a="hpop" data-v="${esc(g.id)}"><div class="pic">${art(g)}${seriRozet(g)}</div><div><h2>${esc(g.name)}</h2><span class="small soft">${esc(g.aim)}${g.aim ? '. ' : ''}${g.tur === 'aliskanlik' ? alisMetin(g) : `${kisa(g.due)} ${g.due.slice(0, 4)}`}</span></div><div>${segs(g)}</div></button>`).join('') || `<p class="soft">${tx('Henüz hedef yok. Sağ üstten ilk hedefini ekle.')}</p>`}</div></div>`;
@@ -719,6 +717,7 @@ document.addEventListener('input', e => {
   if (id === 'pgm') { PS(U.goal).metin = value; return; }
   if (id === 'ntx' && U.goal) { (U.notTaslak ??= {})[U.goal] = value; return; }
   if (id === 'ynt') { (U.notTaslak ??= {})[''] = value; return; }
+  if (id === 'hzn') { (U.notTaslak ??= {}).hizli = value; return; }
   if (id === 'nara') { U.nara = value; $('#nliste').innerHTML = notListe(); return; }
   if (id === 'note') sayfa().note = value; else if (/^q\d$/.test(id)) sayfa().q[+id[1]] = value; else { if (id === 'addt') U.add.t = value; if (id === 'addw') U.add.w = value; if (id === 'addm') U.add.min = value; return; } save();
 });
@@ -840,12 +839,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 const TUR = [
   { b: 'Hedef Adaları’na hoş geldin', x: ['Her hedefin bir ada.', 'Görevlerini bitirdikçe adaların büyür.'] },
   { s: '.trees', b: 'Adaların', x: ['Adaya bas: görev ekle, değiştir, bitir.', 'Notların, programın ve Claude da orada.', 'Üstündeki yıldızlar bugünkü görevlerin.'] },
-  { s: '.pillb', b: 'Hedefler', x: ['Bütün hedeflerini görmek ya da yenisini eklemek için buraya bas.'] },
+  { s: '.pillb', b: 'Hedefler', x: ['Bütün hedeflerini görmek ya da yenisini eklemek için buraya bas.', 'Adaların olduğu yere sağ tıklayarak da yeni ada eklersin.'] },
   { s: '#planb .pbas', b: 'Bugün', x: ['“Bugünü planla” ile vaktini seç; görevler doğrudan adalarına gelir.', '“Görev ekle” ile kendi işini yaz. Hedefsiz iş de olur.', 'Claude yalnız sen bir düğmeye bastığında çalışır.'] },
   { s: '#planb .task', b: 'Görevler', x: ['Yuvarlağa basınca görev biter.', 'Göreve basınca adası açılır; orada değiştirirsin.', 'Yanlışlıkla çıkardığını “Geri al” ile geri getirirsin.'] },
   { s: '.seripill', b: 'Serin', x: ['Üst üste görev bitirdiğin gün sayısı.', 'Basınca Özet açılır.'] },
   { s: '.cal', b: 'Haftalık takvim', x: ['Artı ile güne plan eklersin, istersen tekrarlanır.', 'Bir planı bugünün listesine sürükleyerek bugüne alırsın.'] },
-  { s: '.hizlib', b: 'Hızlı erişim', x: ['Sağda hangi kartların duracağını sen seçersin.'] },
+  { s: '.hizlib', b: 'Hızlı erişim', x: ['Sağda hangi kartların duracağını sen seçersin.', 'Başlığa basınca kart küçülür, sürükleyince yeri değişir.'] },
   { s: '#nav', b: 'Diğer ekranlar', x: ['Notlar: bütün hedeflerin notları, hedefsiz notlar ve günlüğün.', 'Takvim, Özet, Haberler ve Ayarlar da burada.', 'Yazı yazabildiğin yerlerde mikrofonla da yazabilirsin.'] },
   { kur: 1, b: 'Uygulamayı bilgisayarına kur', x: ['Edge ya da Chrome’da adres çubuğunun sağındaki “Uygulamayı yükle” simgesine bas.', 'Telefondan açmak için Ayarlar’daki Telefon sekmesine bak.'] },
   { b: 'Hazırsın', x: ['Bu turu Ayarlar’daki Uygulama sekmesinden yeniden açabilirsin.'] }
@@ -970,16 +969,44 @@ A.yenisurum = async () => { await A.kapat('uyg'); setTimeout(() => document.quer
 /* ---------- 1.4.0: hızlı erişim ---------- */
 const HIZLI = [['takvim', 'Haftalık takvim'], ['posta', 'Sabah postası'], ['haber', 'Öne çıkan haberler'], ['ozet', 'Bu haftanın özeti'], ['gunluk', 'Bugünün günlüğü'], ['notlar', 'Son notlar']];
 const hizliListe = () => D.hizli || ['takvim', ...(P.bagli ? ['posta'] : []), 'haber'];
-const hizliGoster = k => hizliListe().includes(k) && (k !== 'posta' || !!U.durum.posta);
-function hizliEk() {
-  const L = hizliListe(); let h = '';
-  if (L.includes('ozet')) { const H = haftaVeri(haftaBasi(U.today)), en = Object.entries(H.hd).sort((x, y) => y[1] - x[1])[0]; h += `<section class="card stack"><h2>${tx('Haftanın özeti')}</h2><p class="soft">${H.n ? tx('{0} görev bitirdin, {1} çalıştın.', H.n, kisaSure(H.dk)) + (en ? ' ' + tx('En çok: {0}.', esc(G(en[0])?.name || tx('Günlük|ada'))) : '') : tx('Bu hafta henüz görev bitirmedin.')}</p><div><button data-a="scr" data-v="ozet">${tx('Özeti aç')}</button></div></section>`; }
-  if (L.includes('gunluk')) { const j = D.journal[U.today], y = j ? gunlukYazi(j) : ''; h += `<section class="card stack"><h2>${tx('Bugünün günlüğü')}</h2><p class="soft">${y ? esc(y.replace(/\s+/g, ' ').slice(0, 140)) + (y.length > 140 ? '…' : '') : tx('Bugün henüz yazmadın.')}</p><div><button data-a="scr" data-v="gunluk">${y ? tx('Günlüğü aç') : tx('Günlüğe yaz')}</button></div></section>`; }
-  if (L.includes('notlar')) { const N = tumNotlar().filter(({ n }) => n.x).slice(0, 3); h += `<section class="card stack"><div class="row sb"><h2>${tx('Son notlar')}</h2><button class="lite" data-a="scr" data-v="notlar">${tx('Tümü')}</button></div>${N.length ? `<div class="hnotl">${N.map(({ g, n }) => `<button type="button" class="hnotk" ${g ? `data-a="hpop" data-v="${esc(g.id)}|notlar"` : 'data-a="scr" data-v="notlar"'}><b>${esc(g?.name || tx('Hedefsiz'))}</b><span>${esc(n.x.replace(/\s+/g, ' ').slice(0, 90))}</span></button>`).join('')}</div>` : `<p class="soft">${tx('Henüz not yok.')}</p>`}</section>`; }
-  return h;
-}
-A.hizliduz = () => { const L = hizliListe(); pencere(`<form id="hizlif" class="stack"><div class="row sb"><h2>${tx('Hızlı erişimi düzenle')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><p class="small soft" style="margin:-6px 0 0">${tx('Ana sayfanın sağında görmek istediklerini seç. Az kart, sakin bir ekran demek.')}</p><div class="hizlis">${HIZLI.filter(([k]) => k !== 'posta' || U.durum.posta).map(([k, x]) => `<label class="cb"><input type="checkbox" name="h" value="${k}"${L.includes(k) ? ' checked' : ''}> ${tx(x)}</label>`).join('')}</div><div><button class="pri">${tx('Kaydet')}</button></div></form>`, 'kucuk'); };
-SESSIZ.add('hizliduz');
+const HIZLI_KART = {
+  takvim, haber: oneCikan,
+  posta: () => { const cevap = mailSay(P.rapor?.bolum.filter(b => aciliyet(b) < 2) || []); return `<section class="card mail">${squig}<h2>Sabah postası</h2><p>${P.rapor ? cevap ? `${cevap} konu senden işlem bekliyor.` : 'Acil bir şey yok.' : P.bagli ? 'Henüz rapor gelmedi.' : 'Gmail henüz bağlı değil.'}</p><button data-a="scr" data-v="posta">${P.rapor || P.bagli ? 'Raporu oku' : 'Bağla'}</button></section>`; },
+  ozet: () => { const H = haftaVeri(haftaBasi(U.today)), en = Object.entries(H.hd).sort((x, y) => y[1] - x[1])[0]; return `<section class="card stack"><h2>${tx('Haftanın özeti')}</h2><p class="soft">${H.n ? tx('{0} görev bitirdin, {1} çalıştın.', H.n, kisaSure(H.dk)) + (en ? ' ' + tx('En çok: {0}.', esc(G(en[0])?.name || tx('Günlük|ada'))) : '') : tx('Bu hafta henüz görev bitirmedin.')}</p><div><button data-a="scr" data-v="ozet">${tx('Özeti aç')}</button></div></section>`; },
+  gunluk: () => { const j = D.journal[U.today], y = j ? gunlukYazi(j) : ''; return `<section class="card stack"><h2>${tx('Bugünün günlüğü')}</h2><p class="soft">${y ? esc(y.replace(/\s+/g, ' ').slice(0, 140)) + (y.length > 140 ? '…' : '') : tx('Bugün henüz yazmadın.')}</p><div><button data-a="scr" data-v="gunluk">${y ? tx('Günlüğü aç') : tx('Günlüğe yaz')}</button></div></section>`; },
+  notlar: () => { const N = tumNotlar().filter(({ n }) => n.x).slice(0, 3); return `<section class="card stack"><div class="row sb"><h2>${tx('Son notlar')}</h2><button class="lite" data-a="scr" data-v="notlar">${tx('Tümü')}</button></div><form id="hznf" class="row hznf"><textarea id="hzn" class="uz" rows="1" maxlength="5000" placeholder="${tx('Hızlı not yaz')}" aria-label="${tx('Hızlı not yaz')}" required>${esc(U.notTaslak?.hizli || '')}</textarea><button>${tx('Ekle')}</button></form>${N.length ? `<div class="hnotl">${N.map(({ g, n }) => `<button type="button" class="hnotk" ${g ? `data-a="hpop" data-v="${esc(g.id)}|notlar"` : 'data-a="scr" data-v="notlar"'}><b>${esc(g?.name || tx('Hedefsiz'))}</b><span>${esc(n.x.replace(/\s+/g, ' ').slice(0, 90))}</span></button>`).join('')}</div>` : `<p class="soft">${tx('Henüz not yok.')}</p>`}</section>`; }
+};
+// Sıra D.hizli'de, küçültülmüş kartlar D.hizliK'da. Başlık düğmedir: basınca kart küçülür ya da açılır, sürükleyince yeri değişir.
+const hizliKartlar = () => hizliListe().filter(k => HIZLI_KART[k] && (k !== 'posta' || U.durum.posta)).map(k => {
+  const kucuk = !!D.hizliK?.includes(k), kart = HIZLI_KART[k]().replace(/<h2>(.*?)<\/h2>/, (_, x) => `<h2 class="hzb"><button type="button" draggable="true" data-a="hkucult" data-v="${k}" aria-expanded="${!kucuk}" title="${tx(kucuk ? 'Büyüt' : 'Küçült')}">${İ('sag')}<span>${x}</span></button></h2>`);
+  return `<div class="hzk" data-k="${k}">${kucuk ? `<section class="card">${kart.match(/<h2 .*?<\/h2>/)[0]}</section>` : kart}</div>`;
+}).join('');
+A.hkucult = k => { const L = D.hizliK || []; D.hizliK = L.includes(k) ? L.filter(x => x !== k) : [...L, k]; save(); };
+F.hznf = () => { const x = $('#hzn').value.trim(); if (!x) return; (D.notlar ??= []).push({ id: uid(), d: U.today, x }); if (U.notTaslak) delete U.notTaslak.hizli; save(); draw(); $('#hzn').focus({ preventScroll: true }); toast('Not kaydedildi'); };
+const KART = 'text/hedef-kart', kartTemizle = () => document.querySelectorAll('.hzk.ust,.hzk.alt').forEach(x => x.classList.remove('ust', 'alt'));
+const kartAlt = (h, e) => { const r = h.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+document.addEventListener('dragstart', e => { const b = e.target.closest?.('.hzb button'); if (!b) return; e.dataTransfer.setData(KART, b.dataset.v); e.dataTransfer.effectAllowed = 'move'; });
+// dragenter da kabul edilmeli: yoksa kartın kenarına girer girmez bırakılınca taşıma boşa gider.
+for (const olay of ['dragenter', 'dragover']) document.addEventListener(olay, e => { if (!e.dataTransfer.types.includes(KART)) return; kartTemizle(); const h = e.target.closest?.('.hzk'); if (!h) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; h.classList.add(kartAlt(h, e) ? 'alt' : 'ust'); });
+document.addEventListener('dragend', kartTemizle);
+document.addEventListener('drop', e => {
+  const k = e.dataTransfer.getData(KART), h = e.target.closest?.('.hzk'); if (!k || !h) return; e.preventDefault(); kartTemizle(); if (h.dataset.k === k) return;
+  const L = hizliListe().filter(x => x !== k); L.splice(L.indexOf(h.dataset.k) + (kartAlt(h, e) ? 1 : 0), 0, k); D.hizli = L; save(); draw();
+});
+A.hizliduz = () => {
+  const L = hizliListe(), S = [...L.map(k => HIZLI.find(x => x[0] === k)).filter(Boolean), ...HIZLI.filter(([k]) => !L.includes(k))].filter(([k]) => k !== 'posta' || U.durum.posta);
+  pencere(`<form id="hizlif" class="stack"><div class="row sb"><h2>${tx('Hızlı erişimi düzenle')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>${mad('Görmek istediğin kartları seç, oklarla sırala.', 'Ana sayfada kartı başlığından sürükleyerek de taşırsın.')}<div class="hizlis">${S.map(([k, x]) => `<div class="row sb hzs"><label class="cb"><input type="checkbox" name="h" value="${k}"${L.includes(k) ? ' checked' : ''}> ${tx(x)}</label><span class="row"><button type="button" class="ic yuk" data-a="hsira" data-v="-1" aria-label="${tx(x)}: ${tx('yukarı taşı')}">${İ('sag')}</button><button type="button" class="ic asg" data-a="hsira" data-v="1" aria-label="${tx(x)}: ${tx('aşağı taşı')}">${İ('sag')}</button></span></div>`).join('')}</div><div><button class="pri">${tx('Kaydet')}</button></div></form>`, 'kucuk');
+};
+A.hsira = (v, b) => { const s = b.closest('.hzs'); if (v < 0) s.previousElementSibling?.before(s); else s.nextElementSibling?.after(s); b.focus(); };
+SESSIZ.add('hizliduz'); SESSIZ.add('hsira');
+/* Adaların olduğu yerde sağ tık (telefonda basılı tutma) */
+const sagKapat = () => $('#sagm')?.remove();
+document.addEventListener('contextmenu', e => {
+  sagKapat(); if (!e.target.closest?.('.garden')) return; e.preventDefault();
+  document.body.insertAdjacentHTML('beforeend', `<div id="sagm" class="tmenu-ic" role="menu"><button type="button" role="menuitem" data-a="hedefduz">${İ('ekle')}${tx('Yeni ada ekle')}</button></div>`);
+  const m = $('#sagm'); m.style.left = Math.max(8, Math.min(e.clientX, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(e.clientY, innerHeight - m.offsetHeight - 8)) + 'px'; m.firstElementChild.focus({ preventScroll: true });
+});
+document.addEventListener('click', e => { if (e.button === 0) sagKapat(); }); document.addEventListener('scroll', sagKapat, true); document.addEventListener('keydown', e => { if (e.key === 'Escape') sagKapat(); });
 F.hizlif = f => { D.hizli = [...f.querySelectorAll('input[name=h]:checked')].map(x => x.value); save(); $('#dlg').close(); draw(); };
 
 /* ---------- 1.5.0: maili Claude ile anla ve cevapla ---------- */

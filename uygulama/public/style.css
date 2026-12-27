@@ -697,3 +697,21 @@ body:has(#zmn:not([hidden]))>#toast{bottom:96px}
 body>#toast{bottom:86px}
 body:has(#zmn:not([hidden]))>#toast{bottom:212px}}
 @media(pointer:coarse){.chips button,#dlg .lite,#zmn button,#dlg .ons button,.hizlib,.geri{min-height:44px}}
+
+/* ---------- 1.7.0: hızlı erişim kartları taşınır, küçülür; sağ tık menüsü ---------- */
+.hzk{position:relative;min-width:0}
+.hzk.ust::before,.hzk.alt::after{content:"";position:absolute;left:8px;right:8px;height:3px;border-radius:3px;background:var(--blue)}
+.hzk.ust::before{top:-9px}.hzk.alt::after{bottom:-9px}
+.hzb{min-width:0}
+.hzb button{display:flex;align-items:center;gap:6px;background:none;border-radius:10px;padding:4px 8px 4px 2px;margin:-4px 0 -4px -6px;min-height:0;font:inherit;color:inherit;text-align:left;cursor:grab}
+.hzb button:hover,[data-tema=koyu] .hzb button:hover{background:#0034d312}
+[data-tema=koyu] .hzb button{background:none}
+.hzb .i{width:16px;height:16px;flex:none;color:var(--soft);transition:transform .18s}
+.hzb [aria-expanded=true] .i{transform:rotate(90deg)}
+.hznf{flex-wrap:nowrap;align-items:center;gap:8px}
+.hznf>:first-child{flex:1;min-width:0}
+.hzs .yuk .i{transform:rotate(-90deg)}.hzs .asg .i{transform:rotate(90deg)}
+.hzs:first-child .yuk,.hzs:last-child .asg{opacity:.35;pointer-events:none}
+#sagm{position:fixed;right:auto;top:auto;z-index:70;min-width:180px}
+@media(pointer:coarse){.hzb button,#sagm button,.hznf>button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.hzb .i{transition:none}}

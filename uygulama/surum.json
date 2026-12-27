@@ -1,6 +1,6 @@
 {
- "surum": "1.6.0",
+ "surum": "1.7.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Görevler artık doğrudan adalara ekleniyor, plan onayı kalktı. Altta kısa bir Bugün listesi var; adaya basınca görevlerini değiştirir ve bitirirsin. Yeni Notlar bölümü bütün notları toplar, hedefsiz not da alır. Eski görev ve notların durur.",
- "notlar_en": "Tasks now go straight to your islands, with no plan approval step. A short Today list sits below; tap an island to change or finish its tasks. The new Notes section gathers all notes, with or without a goal. Your old tasks and notes are kept."
+ "notlar": "Hızlı erişim kartlarının yerini sürükleyerek ya da oklarla değiştirirsin; başlığa basınca kart küçülür, bir daha basınca açılır. Son notlar kartından doğrudan not yazılır. Adaların olduğu yere sağ tıklayınca yeni ada eklenir.",
+ "notlar_en": "Move the quick access cards by dragging or with arrows; tap a title to collapse or expand a card. Write a note right from the Recent notes card. Right-click around the islands to add a new one."
 }
