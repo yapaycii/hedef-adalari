@@ -715,3 +715,14 @@ body:has(#zmn:not([hidden]))>#toast{bottom:212px}}
 #sagm{position:fixed;right:auto;top:auto;z-index:70;min-width:180px}
 @media(pointer:coarse){.hzb button,#sagm button,.hznf>button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.hzb .i{transition:none}}
+
+/* ---------- 1.8.0: görev sıralama, notların tümü ve silme ---------- */
+.bl .tl>.task{grid-template-columns:auto minmax(0,1fr) auto}
+.tut{cursor:grab;touch-action:none;background:none;color:var(--soft)}[data-tema=koyu] .tut{background:none}
+.tut .i{stroke-width:3}
+.tasiyor,.tasiyor *{cursor:grabbing!important;user-select:none}
+.bl .tl>.task.tasin{position:relative;z-index:3;background:var(--card);border-radius:14px;border-color:transparent;box-shadow:0 8px 24px #0b1b4530;outline:2px solid var(--blue)}
+.mikt>textarea{display:block}
+.hnots{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px}
+.hnots .ic{background:none;color:var(--soft)}.hnots .ic:hover{color:var(--danger)}
+.hnotl.hepsi{max-height:60vh;overflow-y:auto}.hepsi .hnotk span{white-space:pre-wrap}

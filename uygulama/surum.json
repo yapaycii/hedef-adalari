@@ -1,6 +1,6 @@
 {
- "surum": "1.7.0",
+ "surum": "1.8.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Hızlı erişim kartlarının yerini sürükleyerek ya da oklarla değiştirirsin; başlığa basınca kart küçülür, bir daha basınca açılır. Son notlar kartından doğrudan not yazılır. Adaların olduğu yere sağ tıklayınca yeni ada eklenir.",
- "notlar_en": "Move the quick access cards by dragging or with arrows; tap a title to collapse or expand a card. Write a note right from the Recent notes card. Right-click around the islands to add a new one."
+ "notlar": "Bugünün görevlerini tutup sürükleyerek sıralarsın. Son notlar kartında bütün notlar açılır, X ile silinir. Biten günlük adalar sağ tıkla kaldırılır; görev bitmiş sayılmaya devam eder.",
+ "notlar_en": "Drag today's tasks to reorder them. The Recent notes card can show all notes and delete them with X. Remove finished daily islands with a right-click; the task still counts as done."
 }

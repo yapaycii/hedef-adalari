@@ -4,6 +4,13 @@
 const DIL = window.DIL === 'en' ? 'en' : 'tr';
 document.documentElement.lang = DIL;
 const EN = {
+  /* 1.8.0 */
+  "Sürükleyerek sırala": "Drag to reorder",
+  "sürükle ya da ok tuşlarıyla taşı": "drag or use the arrow keys to move",
+  "Son 3": "Last 3",
+  "Tümü ({0})": "All ({0})",
+  "Adayı kaldır": "Remove island",
+  "Ada kaldırıldı, görev bitmiş sayılıyor": "Island removed, the task still counts as done",
   /* 1.7.0 */
   "Hızlı not yaz": "Write a quick note",
   "Büyüt": "Expand",
