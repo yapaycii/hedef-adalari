@@ -85,7 +85,7 @@ function zCiz() {
 EK.A.zbas = v => {
   if (Z?.id === v) return; const t = T(v); if (!t) return;
   const o = zGorev(); if (o && zGecen() >= 60e3) o.gercek = (o.gercek || 0) + Math.round(zGecen() / 60e3);
-  Z = { id: v, gun: U.today, sure: t.min * 60e3, gecen: 0, son: Date.now() }; zKaydet(); zAnahtar = ''; zCiz(); save();
+  Z = { id: v, gun: U.today, sure: t.min * 60e3, gecen: 0, son: Date.now() }; zKaydet(); zAnahtar = ''; if ($('#dlg').open) { U.hpop = null; $('#dlg').close(); } zCiz(); save(); // sayaç pencerenin arkasında kalmasın
 };
 EK.A.zdur = () => { if (!Z) return; if (Z.son) { Z.gecen += Date.now() - Z.son; Z.son = null; } else Z.son = Date.now(); zKaydet(); zCiz(); };
 EK.A.zek = () => { if (!Z) return; Z.sure = zGecen() + 5 * 60e3; Z.uyari = 0; Z.son ??= Date.now(); zKaydet(); zCiz(); };
@@ -108,7 +108,7 @@ function aliskanlikEsle() {
     if (t && !t.done) { if (!var_) { d.tasks = d.tasks.filter(x => x !== t); degisti = true; } else if (t.t !== g.al.t || t.min !== g.al.min) { Object.assign(t, { t: g.al.t, min: g.al.min }); degisti = true; } }
   }
   const n = d.tasks.length; d.tasks = d.tasks.filter(t => !t.al || t.done || G(t.g)); if (n !== d.tasks.length) degisti = true;
-  if (degisti) { tasma(); save(); }
+  if (degisti) { save(); }
 }
 function turAyarla() {
   const f = $('#hedf'); if (!f) return; const al = f.dataset.tur === 'aliskanlik';
@@ -132,7 +132,7 @@ const programGorevi = (p, i, j, x) => ({ id: uid(), sabit: true, g: null, t: x.t
 EK.A.pekgun = () => {
   const g = G(U.goal), p = g.program, d = bugun(), var_ = new Set(d.tasks.filter(t => t.prog?.k === p.id).map(t => t.prog.i));
   const i = p.gunler.findIndex((L, i) => !var_.has(i) && L.some(x => !x.ok)); if (i < 0) return toast('Programda eklenecek gün kalmadı');
-  p.gunler[i].forEach((x, j) => { if (!x.ok) d.tasks.push({ ...programGorevi(p, i, j, x), g: g.id }); }); tasma(); save(); toast('Sıradaki gün Bugün sayfana eklendi');
+  p.gunler[i].forEach((x, j) => { if (!x.ok) d.tasks.push({ ...programGorevi(p, i, j, x), g: g.id }); }); save(); toast('Sıradaki gün Bugün sayfana eklendi');
 };
 EK.A.ptekrar = () => {
   const g = G(U.goal), p = g.program, bi = programBugunIdx(g), sira = p.gunler.findIndex(L => L.some(x => !x.ok)), yer = bi >= 0 ? bi + 1 : sira < 0 ? p.gunler.length : sira;

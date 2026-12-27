@@ -12,9 +12,10 @@ function hedef(g, v) {
 }
 function notlariYaz(klasor, v) {
   fs.mkdirSync(klasor, { recursive: true }); const yazilan = new Set();
-  for (const g of v.goals) {
+  const genel = v.notlar?.length ? [{ name: 'Genel notlar', x: [IMZA, '# Genel notlar', '', ...v.notlar.map(n => `- ${gunAd(n.d)}: ${n.x.replace(/\n/g, '\n  ')}`)].join('\n') + '\n' }] : [];
+  for (const g of [...v.goals, ...genel]) {
     let ad = dosyaAd(g.name); while (yazilan.has(ad.toLowerCase() + '.md')) ad += ' 2'; ad += '.md'; yazilan.add(ad.toLowerCase());
-    const f = path.join(klasor, ad), x = hedef(g, v), eski = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
+    const f = path.join(klasor, ad), x = g.x || hedef(g, v), eski = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
     if (eski === x || (eski !== null && !eski.startsWith(IMZA))) continue; // kullanıcının kendi dosyasına dokunma
     fs.writeFileSync(f, x);
   }

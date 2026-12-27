@@ -1,6 +1,6 @@
 {
- "surum": "1.5.4",
+ "surum": "1.6.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Posta ekranında artık önceki günlerin mailleri tutulmuyor: rapor gün boyunca durur, gün bitince silinir, sabah yenisi gelir.",
- "notlar_en": "The Mail screen no longer keeps emails from earlier days: a report stays for the day, is removed when the day ends, and the new one arrives in the morning."
+ "notlar": "Görevler artık doğrudan adalara ekleniyor, plan onayı kalktı. Altta kısa bir Bugün listesi var; adaya basınca görevlerini değiştirir ve bitirirsin. Yeni Notlar bölümü bütün notları toplar, hedefsiz not da alır. Eski görev ve notların durur.",
+ "notlar_en": "Tasks now go straight to your islands, with no plan approval step. A short Today list sits below; tap an island to change or finish its tasks. The new Notes section gathers all notes, with or without a goal. Your old tasks and notes are kept."
 }

@@ -45,11 +45,12 @@ Dosyalar imzasız olduğu için bu uyarı çıkabilir. İstersen aynı işi yapa
 
 NELER VAR
 ---------
-- Bugün: boş vaktine göre görev önerisi, görev zamanlayıcısı.
+- Bugün: boş vaktine göre görev önerisi; görevler doğrudan adalarına gelir.
+- Ada paneli: görev ekle, değiştir, bitir, süre tut.
 - Hedefler ve alışkanlıklar: her biri bir ada, seri sayacı.
 - Çalışma programı: ne çalışmak istediğini yaz ya da elindeki programı
   yapıştır, gün gün bölsün.
-- Hedef notları: her hedefin içinde o hedef için not saklayabilirsin.
+- Notlar: bütün hedeflerin notları bir arada; hedefsiz not da olur.
 - Özet: haftalık karşılaştırma, çalışma haritası, paylaşım kartı.
 - Takvim, günlük, haberler, sabah ve akşam bildirimleri.
 - Telefondan aç: aynı Wi-Fi'deki telefonundan (Ayarlar'dan açılır).
