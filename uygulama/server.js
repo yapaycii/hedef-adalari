@@ -484,6 +484,11 @@ async function isle(req, res) {
         for (const a of adlar) { const v = D_[a], hedef = path.join(VERI, ...a.split('/')); if (v.startsWith('base64:')) fs.writeFileSync(hedef, Buffer.from(v.slice(7), 'base64')); else fs.writeFileSync(hedef, v); }
         ayarYaz({ telefon, anahtar }); notlariGuncelle(); bulutSonra(); telefonAyarla(); return json({ tamam: true, oncesi: yd });
       }
+      case 'POST /api/dikte': { // Windows + H: Windows'un sesle yazması, ortak pencerede tarayıcınınki çalışmaz
+        if (sadeceYerel()) return; if (!WIN) return json({ hata: 'Yalnız Windows' }, 400);
+        spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$t=Add-Type -PassThru -Name T -Namespace H -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte b,byte s,uint f,UIntPtr e);';$z=[UIntPtr]::Zero;$t::keybd_event(0x5B,0,0,$z);$t::keybd_event(0x48,0,0,$z);$t::keybd_event(0x48,0,2,$z);$t::keybd_event(0x5B,0,2,$z)`], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
+        return json({ tamam: true });
+      }
       case 'POST /api/kapat': if (sadeceYerel()) return; notlariGuncelle(true); json({ tamam: true }); return setTimeout(() => process.exit(0), 200);
     }
     if (req.method !== 'GET') return json({ hata: 'Yok' }, 404);
