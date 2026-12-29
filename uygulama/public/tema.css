@@ -1,0 +1,65 @@
+/* Yapaycı ortak tasarımı (A+C). Kaynak: uygulamalar/ortak/tasarim/tema.css. Uygulamadaki kopyayı değiştirme, kaynağı değiştirip aktar. */
+@font-face{font-family:Gabarito;font-weight:400 900;font-display:swap;src:url(gabarito-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:Gabarito;font-weight:400 900;font-display:swap;src:url(gabarito-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
+:root{
+  --y-zemin:#f6f5f0;--y-kart:#fff;--y-cukur:#ebe9e1;--y-murekkep:#1c1b18;--y-soluk:#5f5e58;--y-cizgi:#e6e3d9;--y-kenar:#cfcabc;--y-kontrol:#8c877a;--y-hata:#b3261e;
+  --y-lime:#dff25c;--y-yesil:#9cee62;--y-turkuaz:#38c6bd;--y-mercan:#ff7b61;--y-mavi:#5b9bf0;--y-gok:#cfe5fb; /* hepsinin üstünde mürekkep yazı */
+  --y-r:8px;--y-r-kart:14px;--y-serit:52px;--y-dug:32px;--y-ara:6px;--y-pay:32px;--y-golge:0 0 0 1px var(--y-cizgi),0 18px 44px -18px #0007;
+  --y-yazi:Gabarito,"Segoe UI",system-ui,sans-serif}
+.y,.y *{box-sizing:border-box}
+.y{margin:0;background:var(--y-zemin);color:var(--y-murekkep);font:400 15px/1.4 var(--y-yazi);-webkit-font-smoothing:antialiased}
+.y button,.y input,.y select,.y textarea{font:inherit;color:inherit}.y button{border:0;background:none;padding:0;cursor:pointer}
+.y h1{font-size:30px;line-height:1.1;font-weight:500;letter-spacing:-.025em;margin:0}.y h2{font-size:17px;line-height:1.3;font-weight:500;margin:0}.y b{font-weight:500}
+.y :focus-visible{outline:2px solid var(--y-murekkep);outline-offset:2px}.y [disabled]{opacity:.45;cursor:default}
+.y-soluk{color:var(--y-soluk)}.y-kucuk{font-size:13px;color:var(--y-soluk)}.y-hata{color:var(--y-hata)}.y-sayi{font-size:clamp(42px,6.5vw,72px);font-weight:600;line-height:.95;letter-spacing:-.045em;white-space:nowrap}
+.y-i{width:18px;height:18px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* Üst şerit: logo, menü, boşluk, güncelleme, Ayarlar, pencere düğmeleri. Sıra her uygulamada aynı. */
+.y-serit{height:var(--y-serit);display:flex;align-items:center;gap:6px;padding:0 10px 0 16px;position:sticky;top:0;z-index:20;background:var(--y-zemin);user-select:none}
+.y-serit>.y-logo{width:27px;height:27px;display:block;flex:none}.y-serit>.y-ad{display:none;font-weight:500;margin-left:4px}.y-serit>.y-bos{flex:1}
+.y-menu{display:flex;height:100%;margin-left:12px}.y .y-menu>*{height:100%;padding:0 11px;display:flex;align-items:center;color:var(--y-soluk);position:relative;white-space:nowrap;text-decoration:none}
+.y .y-menu>:is(:hover,[aria-current]){color:var(--y-murekkep)}.y-menu>[aria-current]::after{content:"";position:absolute;left:11px;right:11px;bottom:7px;height:1.5px;background:currentColor}.y-menu .y-i{display:none}
+.y-kabuk .y-serit{app-region:drag;padding-right:0}.y-kabuk .y-serit :is(button,a,input,select,.y-ayar){app-region:no-drag}
+y-pencere{display:none}.y-kabuk y-pencere{display:flex;height:100%;margin-left:8px;align-self:stretch}
+y-pencere button{width:46px;height:100%;display:grid;place-items:center}y-pencere svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1}
+y-pencere button:is(:hover,.y-ustunde){background:#1c1b1812}y-pencere button:active{background:#1c1b1824}y-pencere .y-p-kapat:hover{background:#c42b1c;color:#fff}
+/* Sayfa .y-govde içinde kayar; kaydırma çubuğu şeridin altından başlar, pencere düğmelerine değmez. */
+.y-kabuk body{height:100vh;overflow:hidden;display:flex;flex-direction:column}.y-kabuk .y-serit{flex:none}.y-kabuk .y-govde{flex:1;min-height:0;overflow:auto}
+.y-ustkenar{position:fixed;inset:0 0 auto;height:4px;z-index:2147483647;cursor:ns-resize;app-region:no-drag}.y-buyuk .y-ustkenar{display:none}
+
+/* Düğmeler */
+.y .y-dug{height:var(--y-dug);padding:0 13px;border-radius:var(--y-r);display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--y-kenar);color:inherit;text-decoration:none}
+.y-dug .y-i{width:15px;height:15px}.y .y-dug:hover{background:var(--y-cukur)}.y .y-dug:active,.y .y-ik:active{opacity:.7}
+.y .y-ana{background:var(--y-murekkep);color:#fff;box-shadow:none}.y .y-ana:hover{background:#3a3934}.y .y-gunc{background:var(--y-yesil);box-shadow:none}.y .y-gunc:hover{background:#86dd4b}.y .y-sessiz{box-shadow:none;color:var(--y-soluk)}.y .y-sil{color:var(--y-hata)}
+.y .y-ik{width:36px;height:36px;border-radius:var(--y-r);display:grid;place-items:center;position:relative;flex:none}.y .y-ik:hover{background:var(--y-cukur)}
+.y-nokta::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--y-yesil);box-shadow:0 0 0 2px var(--y-zemin)}
+
+/* Seçim, anahtar, onay, giriş */
+.y-secim{display:inline-flex;padding:3px;border-radius:11px;background:var(--y-cukur);flex:none}.y .y-secim button{height:27px;padding:0 11px;border-radius:var(--y-r);display:flex;align-items:center;gap:6px;font-size:14px;color:var(--y-soluk);white-space:nowrap}
+.y .y-secim button:hover{color:var(--y-murekkep)}.y .y-secim [aria-pressed=true]{background:var(--y-kart);color:var(--y-murekkep)}.y-secim .y-i{width:16px;height:16px}
+.y .y-anahtar{width:38px;height:22px;border-radius:11px;background:var(--y-kontrol);position:relative;flex:none;transition:background .15s}.y-anahtar::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:translate .15s}
+.y .y-anahtar[aria-checked=true]{background:var(--y-murekkep)}.y-anahtar[aria-checked=true]::after{translate:16px 0}
+.y .y-onay{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.4px var(--y-kontrol);flex:none;display:grid;place-items:center;position:relative}.y-onay::before{content:"";position:absolute;inset:-10px}.y-onay .y-i{width:12px;height:12px;stroke-width:2.6;visibility:hidden}
+.y .y-onay:hover{background:var(--y-cukur)}.y .y-onay[aria-checked=true]{background:var(--y-murekkep);color:#fff;box-shadow:none}.y-onay[aria-checked=true] .y-i{visibility:visible}
+.y .y-giris{height:36px;width:100%;border:0;border-radius:var(--y-r);background:var(--y-kart);box-shadow:inset 0 0 0 1px var(--y-kenar);padding:0 12px}.y textarea.y-giris{height:auto;padding:9px 12px;line-height:1.5}
+
+/* Kart, renkli kutu, liste */
+.y-kart{background:var(--y-kart);border-radius:var(--y-r-kart);padding:16px 18px}.y .y-kutu{background:var(--c,var(--y-gok));border-radius:var(--y-r-kart);padding:14px 16px;color:var(--y-murekkep);text-align:left;display:flex;flex-direction:column}.y button.y-kutu:hover{box-shadow:inset 0 0 0 1.5px var(--y-murekkep)}
+.y-liste{list-style:none;margin:0;padding:0}.y-liste>li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--y-cizgi)}.y-liste>li:first-child{border-top:0}.y-bitti{text-decoration:line-through;color:var(--y-soluk)}
+.y-cubuk{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--y-murekkep) var(--p,0%),#1c1b1822 0)}
+
+/* Menü, Ayarlar, pencere, bildirim */
+.y-sagtik,.y-ayar,.y-dlg{background:var(--y-kart);border-radius:var(--y-r-kart);box-shadow:var(--y-golge)}
+.y-sagtik{position:fixed;min-width:208px;padding:6px;z-index:60}.y .y-sagtik button{width:100%;height:36px;display:flex;align-items:center;gap:11px;padding:0 11px;border-radius:var(--y-r);font-size:14px;text-align:left}.y .y-sagtik button:is(:hover,:focus-visible){background:var(--y-cukur);outline:0}.y-sagtik hr{border:0;border-top:1px solid var(--y-cizgi);margin:5px 10px}
+.y-ayar{position:fixed;right:14px;top:calc(var(--y-serit) + 6px);width:330px;max-width:calc(100vw - 28px);max-height:calc(100vh - var(--y-serit) - 20px);overflow:auto;padding:16px 18px;z-index:40}.y-satir{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.y-dlg{border:0;padding:20px;width:min(400px,calc(100vw - 32px));color:inherit}.y-dlg::backdrop{background:#1c1b1840}
+.y-bildirim{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--y-murekkep);color:#fff;border-radius:var(--y-r);padding:9px 16px;font-size:14px;z-index:70}.y .y-bildirim button{text-decoration:underline;text-underline-offset:3px;margin-left:12px}
+
+/* Dar pencere: güncelleme noktaya iner. Telefon boyu: menü alta iner. */
+@media(max-width:820px){:root{--y-pay:20px}.y-serit>.y-gunc{display:none!important}}
+@media(min-width:821px){.y-serit>.y-gunc~.y-nokta::after{display:none}}
+@media(max-width:640px){:root{--y-pay:16px}.y-serit>.y-ad{display:block}
+.y-serit>.y-menu{position:fixed;inset:auto 0 0;height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);margin:0;background:var(--y-zemin);border-top:1px solid var(--y-cizgi)}.y .y-menu>*{flex:1;flex-direction:column;justify-content:center;gap:3px;font-size:12px;padding:0}.y-menu .y-i{display:block;width:20px;height:20px}.y-menu>[aria-current]::after{top:-1px;bottom:auto;left:18%;right:18%}
+.y-altbosluk{padding-bottom:calc(76px + env(safe-area-inset-bottom))}.y-bildirim{bottom:calc(72px + env(safe-area-inset-bottom))}}
+@media(pointer:coarse){.y .y-ik{width:44px;height:44px}.y .y-dug,.y .y-giris{height:40px}.y .y-secim button{height:36px}.y .y-sagtik button{height:44px}}
+@media(prefers-reduced-motion:reduce){.y *{animation:none!important;transition:none!important}}

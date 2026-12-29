@@ -1,26 +1,30 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hedef Adaları</title>
 <link rel="icon" href="ikon.svg">
-<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-180.png">
 <link rel="manifest" href="uygulama.webmanifest">
-<meta name="theme-color" content="#f2ece1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f6f5f0">
+<link href="tema.css" rel="stylesheet">
 <link href="style.css" rel="stylesheet">
-<script src="tema.js"></script>
+<script src="/api/dil.js"></script>
+<script src="dil.js"></script>
+<script src="ikonlar.js"></script>
+<script src="serit.js"></script>
 </head>
-<body>
+<body class="y">
+<header class="y-serit"><img class="y-logo" src="ikon.svg" alt=""><span class="y-ad">Hedef Adaları</span>
+<nav class="y-menu" id="menu"></nav><span class="y-bos"></span>
+<button type="button" class="y-dug y-gunc" id="gunc" data-a="yenisurum" hidden></button><button type="button" class="y-ik" id="ayarlar" data-a="ayarlar" aria-haspopup="dialog" aria-expanded="false" aria-controls="ayar"></button><y-pencere></y-pencere></header>
 <p id="hata" class="err" role="alert" hidden></p>
-<div class="shell"><nav id="nav" aria-label="Ekranlar"></nav><main id="main"></main></div>
+<main class="y-govde y-altbosluk" id="main"></main>
+<section class="y-ayar" id="ayar" role="dialog" aria-labelledby="ayarlar" hidden></section>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <div id="zmn" hidden></div>
-<script src="/api/dil.js"></script>
-<script src="dil.js"></script>
 <script src="art.js"></script>
 <script src="ekler.js"></script>
 <script src="app.js"></script>

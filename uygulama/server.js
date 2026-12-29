@@ -1,14 +1,14 @@
 // Hedef Adaları: yalnızca bu bilgisayardan erişilen yerel sunucu. Paket kurulumu gerektirmez. Windows ve macOS'ta çalışır.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const mail = require('./mail.js'), { haberGetir } = require('./haber.js'), { notlariYaz } = require('./notlar.js'), { birlestir, ayni } = require('./esitle.js');
 
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
 const PORT = +arg('port') || 4180, VERI = path.resolve(arg('veri') || path.join(__dirname, '..', 'veri')), PUB = path.join(__dirname, 'public'), FOTO = path.join(VERI, 'foto'), YEDEK = path.join(VERI, 'yedek');
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const SURUM = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'surum.json'), 'utf8')); } catch { return { surum: '0' }; } })();
-const F = { bildirim: path.join(VERI, 'bildirim.json'), baslangic: path.join(VERI, 'baslangic.json'), veri: path.join(VERI, 'veri.json'), posta: path.join(VERI, 'posta.json'), hesap: path.join(VERI, 'hesap.json'), ayar: path.join(VERI, 'ayar.json'), haber: path.join(VERI, 'haber.json'), kullanim: path.join(VERI, 'kullanim.json'), sabah: path.join(VERI, 'sabah.json'), cevap: path.join(VERI, 'cevap.json'), bulut: path.join(VERI, 'bulut.json'), bulutTaban: path.join(VERI, 'bulut-taban.json') };
+const F = { gorunum: path.join(VERI, 'gorunum.json'), bildirim: path.join(VERI, 'bildirim.json'), baslangic: path.join(VERI, 'baslangic.json'), veri: path.join(VERI, 'veri.json'), posta: path.join(VERI, 'posta.json'), hesap: path.join(VERI, 'hesap.json'), ayar: path.join(VERI, 'ayar.json'), haber: path.join(VERI, 'haber.json'), kullanim: path.join(VERI, 'kullanim.json'), sabah: path.join(VERI, 'sabah.json'), cevap: path.join(VERI, 'cevap.json'), bulut: path.join(VERI, 'bulut.json'), bulutTaban: path.join(VERI, 'bulut-taban.json') };
 const BULUT_DOSYA = ['bulut.json', 'bulut-taban.json']; // bağlantı bu bilgisayara özel, yedeğe girmez
 const NOTLAR = path.resolve(arg('notlar') || path.join(VERI, '..', 'Notlar'));
 for (const d of [VERI, FOTO, YEDEK]) fs.mkdirSync(d, { recursive: true });
@@ -103,15 +103,17 @@ const programTemizle = s => ({ ozet: kes(s.ozet, 300), gunler: (s.gunler || []).
 // Sık yapılan küçük işler hafif modelle, hedef planlama daha güçlü modelle çalışır.
 const ISLER = { '/api/sohbet': [SISTEM, SEMA, 'low', 90, gorevTemizle, 'haiku'], '/api/hedefsohbet': [PLAN_SISTEM, PLAN_SEMA, 'medium', 180, planTemizle, 'sonnet'], '/api/gunplani': [GUN_SISTEM, GUN_SEMA, 'low', 90, gunTemizle, 'haiku'], '/api/sabah': [SABAH_SISTEM, SABAH_SEMA, 'low', 90, sabahTemizle, 'haiku'], '/api/program': [PROGRAM_SISTEM, PROGRAM_SEMA, 'low', 300, programTemizle, 'sonnet'], '/api/haftaozet': [HAFTA_SISTEM, HAFTA_SEMA, 'low', 90, haftaTemizle, 'haiku'], '/api/postacevap': [CEVAP_SISTEM, CEVAP_SEMA, 'low', 120, cevapTemizle, 'sonnet'] };
 // posta: Gmail'deki kişisel bir raporu okuyan isteğe bağlı ekran; yalnızca Windows'ta, ayar.json'da "posta": true ise ya da hesap bağlıysa görünür.
-const ayar = () => { const a = { saat: '09:00', sinir: 40, posta: false, dil: 'tr', bildirim: true, aksam: '20:00', telefon: false, anahtar: '', ...oku(F.ayar, {}) }; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.saat)) a.saat = '09:00'; return a; };
+const ayar = () => { const a = { saat: '09:00', sinir: 40, posta: false, dil: 'en', bildirim: true, aksam: '20:00', telefon: false, anahtar: '', ...oku(F.ayar, {}) }; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.saat)) a.saat = '09:00'; return a; };
 const ayarYaz = o => yaz(F.ayar, { ...oku(F.ayar, {}), ...o });
+// 1.13.0'a kadar varsayılan dil Türkçeydi: dil seçmeden kullanmış olanın dili güncellemeyle değişmesin.
+if (!oku(F.ayar, {}).dil && fs.existsSync(F.veri)) ayarYaz({ dil: 'tr' });
 // Kullanıcı İngilizceyi seçtiyse Claude'un yazdığı her şey İngilizce olsun; talimatlar Türkçe kalır.
 const EN_EK = '\n\nIMPORTANT: The user has chosen English. Write every text the user will see (messages, task names, reasons, summaries, notes, questions, options) in English, even though these instructions and the input are in Turkish.';
 // Claude Code bu bilgisayarda var mı? Yoksa uygulama yapay zekasız çalışır. Sonuç bir dakika saklanır.
 let claudeDurum = { t: 0, var: false };
 function claudeVar() {
   if (Date.now() - claudeDurum.t < 60e3) return claudeDurum.var;
-  let v = false; try { v = require('child_process').spawnSync(claudeYolu(), ['--version'], { timeout: 8000, windowsHide: true }).status === 0; } catch { }
+  let v = false; try { v = spawnSync(claudeYolu(), ['--version'], { timeout: 8000, windowsHide: true }).status === 0; } catch { }
   claudeDurum = { t: Date.now(), var: v }; return v;
 }
 function say(u) {
@@ -332,7 +334,7 @@ function bulutTik() {
 const bulutSonra = () => { clearTimeout(bulutT); if (fs.existsSync(F.bulut)) bulutT = setTimeout(bulutTik, 2000); };
 
 /* ---------- HTTP ---------- */
-const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
+const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
 const FT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
 const govde = (req, max) => new Promise((res, rej) => { const l = []; let n = 0; req.on('data', d => { n += d.length; if (n > max) { rej(Object.assign(new Error('Dosya çok büyük'), { kod: 413 })); req.destroy(); } else l.push(d); }); req.on('end', () => res(Buffer.concat(l))); req.on('error', rej); });
 const izinli = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
@@ -348,7 +350,7 @@ async function isle(req, res) {
       const a = ayar(), k = new URL(req.url, 'http://x').searchParams.get('k');
       if (!a.telefon || !a.anahtar) return json({ hata: 'Yasak' }, 403);
       if (k && k === a.anahtar) { res.writeHead(302, { Location: '/', 'Set-Cookie': `ha=${a.anahtar}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000` }); return res.end(); }
-      if (cerez(req).ha !== a.anahtar) { res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">Hedef Adaları: bağlantı anahtarı gerekli. Bilgisayardaki Ayarlar > Telefondan aç bölümündeki adresi kullan.</p>'); }
+      if (cerez(req).ha !== a.anahtar) { res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">' + (a.dil === 'tr' ? 'Hedef Adaları: bağlantı anahtarı gerekli. Bilgisayardaki Ayarlar > Telefon bölümündeki adresi kullan.' : 'Hedef Adaları: access key needed. Use the address shown on your computer in Settings > Phone.') + '</p>'); }
     }
     const og = req.headers.origin;
     if (req.method !== 'GET' && !(og && izinli.has(og.replace(/^http:\/\//, '')))) return json({ hata: 'Yasak' }, 403);
@@ -356,8 +358,13 @@ async function isle(req, res) {
     const J = async (max = 1e6) => JSON.parse((await govde(req, max)).toString('utf8'));
     const sadeceYerel = () => { if (!yerel) { json({ hata: 'Bunu yalnız bilgisayardan yapabilirsin.' }, 403); return true; } return false; };
     switch (y) {
-      case 'GET /api/ben': return json({ uygulama: 'hedef-adalari' });
-      case 'GET /api/dil.js': res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(`window.DIL = ${JSON.stringify(ayar().dil === 'en' ? 'en' : 'tr')};`);
+      case 'GET /api/ben': return json({ uygulama: 'hedef-adalari', surum: SURUM.surum });
+      case 'GET /api/dil.js': res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(`window.DIL = ${JSON.stringify(ayar().dil)};${yerel ? ` window.GOR = ${JSON.stringify(oku(F.gorunum, {})).replace(/</g, '\\u003c')};` : ''}`);
+      case 'GET /api/gorunum': if (sadeceYerel()) return; return json(oku(F.gorunum, {}));
+      case 'POST /api/gorunum': { // ada boyu, düzen ve çalışan sayaç; telefonda tarayıcıda durur
+        if (sadeceYerel()) return; const g = await J(), y = {}; for (const k of ['hedef-zaman', 'ada-yer', 'ada-en', 'ada-boy']) if (k in g && (g[k] === null || (typeof g[k] === 'string' && g[k].length <= 500))) y[k] = g[k];
+        yaz(F.gorunum, { ...oku(F.gorunum, {}), ...y }); return json({ tamam: true });
+      }
       case 'GET /api/veri': { const v = oku(F.veri, { rev: 0, veri: null }); return json(v.veri ? v : { ...v, baslangic: oku(F.baslangic, null) }); }
       case 'PUT /api/veri': {
         const g = await J(2e7), e = oku(F.veri, { rev: 0, veri: null });
@@ -431,7 +438,7 @@ async function isle(req, res) {
         if (!/^https?:\/\//i.test(u) || !oku(F.haber, HABER0).konular.some(k => k.haber.some(h => h.u === u))) return json({ hata: 'Bu haber listede yok.' }, 400);
         tarayicidaAc(new URL(u).href); return json({ tamam: true });
       }
-      case 'GET /api/durum': { const k = oku(F.kullanim, {}), { anahtar, ...a } = ayar(); return json({ ...a, surum: SURUM.surum, yerel, telefonAdres: yerel ? telefonAdresleri() : [], claude: claudeVar(), ...(yerel ? { bulutBag: { adres: oku(F.bulut, null)?.adres || '', ...bulutDurum } } : {}), posta: WIN && (ayar().posta === true || fs.existsSync(F.hesap) || (claudeVar() && oku(F.ayar, {}).posta !== false)), pwa: !!edgeUygulama(), bugun: k[gun()] || { n: 0, token: 0 }, hafta: Object.keys(k).sort().slice(-7).reduce((a, d) => ({ n: a.n + k[d].n, token: a.token + k[d].token }), { n: 0, token: 0 }), notlar: NOTLAR }); }
+      case 'GET /api/durum': { const k = oku(F.kullanim, {}), { anahtar, ...a } = ayar(); return json({ ...a, surum: SURUM.surum, yerel, telefonAdres: yerel ? telefonAdresleri() : [], claude: claudeVar(), ...(yerel ? { bulutBag: { adres: oku(F.bulut, null)?.adres || '', ...bulutDurum } } : {}), posta: WIN && (ayar().posta === true || fs.existsSync(F.hesap) || (claudeVar() && oku(F.ayar, {}).posta !== false)), bugun: k[gun()] || { n: 0, token: 0 }, hafta: Object.keys(k).sort().slice(-7).reduce((a, d) => ({ n: a.n + k[d].n, token: a.token + k[d].token }), { n: 0, token: 0 }), notlar: NOTLAR }); }
       case 'POST /api/ayar': {
         const g = await J(), sinir = g.sinir | 0; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(g.saat) || sinir < 1 || sinir > 500) return json({ hata: 'Saati ve sınırı kontrol et.' }, 400);
         ayarYaz({ saat: g.saat, sinir, ...(['tr', 'en'].includes(g.dil) ? { dil: g.dil } : {}), ...(typeof g.bildirim === 'boolean' ? { bildirim: g.bildirim } : {}), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(g.aksam || '') ? { aksam: g.aksam } : {}) }); const { anahtar, ...a } = ayar(); return json(a);
@@ -482,7 +489,7 @@ async function isle(req, res) {
     if (req.method !== 'GET') return json({ hata: 'Yok' }, 404);
     const kok = yol.startsWith('/foto/') ? FOTO : PUB, f = path.join(kok, yol.startsWith('/foto/') ? path.basename(yol) : yol === '/' ? 'index.html' : yol);
     if (!f.startsWith(kok + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return json({ hata: 'Yok' }, 404);
-    res.writeHead(200, { 'Content-Type': TUR[path.extname(f)] || 'application/octet-stream', 'Cache-Control': kok === FOTO ? 'max-age=31536000' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob:; frame-ancestors 'self'" });
+    res.writeHead(200, { 'Content-Type': TUR[path.extname(f)] || 'application/octet-stream', 'Cache-Control': kok === FOTO ? 'max-age=31536000' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; frame-ancestors 'self'" });
     fs.createReadStream(f).pipe(res);
   } catch (e) { console.error(e.message); if (!res.headersSent) json({ hata: e.message || 'Beklenmeyen hata' }, e.kod || 500); }
 }
@@ -530,7 +537,7 @@ function edgeUygulama() {
   edgeOnbellek = { u, zaman: Date.now() }; return u;
 }
 function pencereAc() {
-  if (!process.argv.includes('--ac')) return;
+  if (!process.argv.includes('--ac') || process.env.YAPAYCI_PENCERE) return; // uygulamanın kendi penceresi var
   const adres = `http://127.0.0.1:${PORT}`;
   if (!WIN) return MAC ? macPencere(adres) : tarayicidaAc(adres);
   // Uygulama Edge'den kurulduysa kendi kimliğiyle (görev çubuğunda kendi simgesi) açılsın; kurulu değilse Edge uygulama penceresi.
@@ -539,8 +546,17 @@ function pencereAc() {
   const p = u ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', `--profile-directory=${u.profil}`, `--app-id=${u.id}`], { windowsHide: true, stdio: 'ignore' }) : spawn('cmd.exe', ['/c', 'start', '', 'msedge', `--app=${adres}`], { windowsHide: true, stdio: 'ignore' });
   p.on('error', () => console.log('Tarayıcıda aç:', adres));
 }
+// Bu kapıda daha eski bir sürüm çalışıyorsa (ör. Windows'la açılmış) kapatılır, yerine bu geçer.
+let devralindi = false;
+function devral() { devralindi = true; const yeniden = () => setTimeout(() => sunucu.listen(PORT, '127.0.0.1'), 1000); http.request(`http://127.0.0.1:${PORT}/api/kapat`, { method: 'POST', headers: { Origin: `http://127.0.0.1:${PORT}` } }, r => { r.resume(); yeniden(); }).on('error', yeniden).end(); }
+// Gizli başlatıldığında ekranda hiçbir şey görünmezdi; çift tıklayan neden açılmadığını öğrensin.
+function kapiDolu() {
+  const m = ayar().dil === 'tr' ? `Hedef Adaları açılamadı: ${PORT} numaralı kapıyı başka bir program kullanıyor. O programı kapatıp yeniden dene.` : `Hedef Adaları could not open: another program is using port ${PORT}. Close it and try again.`; console.error(m);
+  if (WIN && process.argv.includes('--ac')) spawnSync('powershell.exe', ['-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms; [void][Windows.Forms.MessageBox]::Show($env:HA_M, 'Hedef Adaları')"], { stdio: 'ignore', windowsHide: true, env: { ...process.env, HA_M: m } });
+  process.exit(1);
+}
 sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
-  http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { if (o.includes('hedef-adalari')) { pencereAc(); setTimeout(() => process.exit(0), 1500); } else { console.error(`${PORT} numaralı kapı başka bir programda.`); process.exit(1); } }); }).on('error', () => process.exit(1));
+  http.get(`http://127.0.0.1:${PORT}/api/ben`, { timeout: 4000 }, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'hedef-adalari') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else kapiDolu(); }); }).on('timeout', function () { this.destroy(new Error('yanıt yok')); }).on('error', kapiDolu);
 });
 sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Hedef Adaları: http://127.0.0.1:${PORT}`); Promise.race([bulutTik(), new Promise(r => setTimeout(r, 4000))]).then(pencereAc); notlariGuncelle(); telefonAyarla(); tik(); setInterval(tik, 60e3); setInterval(bulutTik, 60e3); });

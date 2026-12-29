@@ -60,9 +60,21 @@ EK.A.haftayorum = async (_, b) => {
   try { const r = await api('haftaozet', { body: { girdi } }); D.haftaYorum = { hafta: bas, x: r.yorum }; save(); } catch (e) { toast(e.message); } draw();
 };
 
+/* ---------- görünüm ve sayaç: bilgisayarda sunucuda (veri/gorunum.json, window.GOR), telefonda tarayıcıda durur. Uygulamanın penceresi tarayıcının localStorage'ını göremez. ---------- */
+const GOR = window.GOR || null, GOR_AD = ['hedef-zaman', 'ada-yer', 'ada-en', 'ada-boy']; let gorBekle = {}, gorT = 0;
+const gorAl = k => GOR && k in GOR ? GOR[k] : localStorage.getItem(k);
+const gorYolla = () => { clearTimeout(gorT); const b = gorBekle; if (!Object.keys(b).length) return; gorBekle = {}; fetch('/api/gorunum', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), keepalive: true }).catch(() => { }); };
+function gorYaz(k, v) { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); if (!GOR) return; GOR[k] = gorBekle[k] = v ?? null; clearTimeout(gorT); gorT = setTimeout(gorYolla, 200); }
+if (GOR) {
+  addEventListener('pagehide', gorYolla); const bos = !Object.keys(GOR).length;
+  for (const k of GOR_AD) if (!(k in GOR) && localStorage.getItem(k) != null) gorYaz(k, localStorage.getItem(k)); // eski sürümden taşıma
+  // Güncellemeden sonraki ilk açılış: eski Edge penceresi ayarları birkaç saniye sonra yollayabilir.
+  if (bos && Serit.kabukta) setTimeout(async () => { try { const g = await api('gorunum'); if (!Object.keys(g).length || Object.keys(GOR).length) return; Object.assign(GOR, g); Z = zOku(); boyUygula(); zCiz(); if (!mesgul()) draw(); } catch { } }, 10000);
+}
+
 /* ---------- zamanlayıcı: görevi başlat, süre dolunca haber ver, gerçekte ne kadar çalıştığını kaydet ---------- */
-const ZK = 'hedef-zaman'; let Z = (() => { try { return JSON.parse(localStorage.getItem(ZK)); } catch { return null; } })(), zAnahtar = '';
-const zKaydet = () => Z ? localStorage.setItem(ZK, JSON.stringify(Z)) : localStorage.removeItem(ZK);
+const ZK = 'hedef-zaman', zOku = () => { try { return JSON.parse(gorAl(ZK)); } catch { return null; } }; let Z = zOku(), zAnahtar = '';
+const zKaydet = () => gorYaz(ZK, Z && JSON.stringify(Z));
 const zGecen = () => Z ? Z.gecen + (Z.son ? Date.now() - Z.son : 0) : 0;
 const zGorev = () => Z && D?.days[Z.gun]?.tasks.find(t => t.id === Z.id);
 const KRONO = '<svg class="krono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="M12 14V10.5M10 3h4M12 3v4M18.5 7.5l1.5-1.5"/></svg>';
@@ -166,22 +178,22 @@ const svgResim = s => new Promise((res, rej) => {
 async function kartCiz() {
   try { await document.fonts?.ready; } catch { }
   const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H;
-  const yazi = (px, w = 600) => `${w} ${px}px "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif`;
-  const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#99ccff'); gr.addColorStop(.62, '#f2ece1'); gr.addColorStop(1, '#efe6d6'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  const yazi = (px, w = 600) => `${w} ${px}px Gabarito, "Segoe UI", system-ui, sans-serif`;
+  const renk = ad => getComputedStyle(document.documentElement).getPropertyValue('--y-' + ad).trim(), MUR = renk('murekkep'); x.fillStyle = renk('gok'); x.fillRect(0, 0, W, H);
   const yil = U.today.slice(0, 4), L = Object.keys(D.days).filter(k => k.startsWith(yil)).flatMap(k => D.days[k].tasks.filter(t => t.done)), dk = L.reduce((a, t) => a + sure_(t), 0);
-  x.fillStyle = '#0b1b45'; x.font = yazi(76); x.fillText(tx('{0} hedeflerim', yil), 80, 170);
-  x.font = yazi(34, 500); x.fillStyle = '#26365f'; x.fillText(tx('{0} görev · {1} saat · en uzun seri {2} gün', L.length, Math.round(dk / 60), enUzunSeri()), 80, 230);
+  x.fillStyle = MUR; x.font = yazi(76); x.fillText(tx('{0} hedeflerim', yil), 80, 170);
+  x.font = yazi(34, 500); x.fillStyle = MUR; x.fillText(tx('{0} görev · {1} saat · en uzun seri {2} gün', L.length, Math.round(dk / 60), enUzunSeri()), 80, 230);
   const HL = D.goals.slice(0, 6), sut = HL.length <= 1 ? 1 : HL.length <= 4 ? 2 : 3, satir = Math.max(1, Math.ceil(HL.length / sut)), gen = (W - 160) / sut, yuk = (H - 300 - 150) / satir;
   for (let i = 0; i < HL.length; i++) {
     const g = HL[i], cx = 80 + (i % sut) * gen, cy = 290 + Math.floor(i / sut) * yuk, w = gen - 24, ys = Math.min(w * 245 / 220, yuk - 120), xs = ys * 220 / 245;
     try { x.drawImage(await svgResim(art(g)), cx + (w - xs) / 2, cy, xs, ys); } catch { }
-    const ty = cy + ys + 44; x.fillStyle = '#0b1b45'; x.font = yazi(sut === 3 ? 30 : 36); x.textAlign = 'center'; x.fillText(g.name, cx + w / 2, ty, w);
+    const ty = cy + ys + 44; x.fillStyle = MUR; x.font = yazi(sut === 3 ? 30 : 36); x.textAlign = 'center'; x.fillText(g.name, cx + w / 2, ty, w);
     const p = Math.round(prog(g) * 100), bw = Math.min(w - 40, 280), bx = cx + (w - bw) / 2;
-    x.fillStyle = '#0b1b451f'; x.beginPath(); x.roundRect(bx, ty + 18, bw, 12, 6); x.fill(); x.fillStyle = '#0034d3'; x.beginPath(); x.roundRect(bx, ty + 18, Math.max(12, bw * p / 100), 12, 6); x.fill();
-    x.fillStyle = '#51608a'; x.font = yazi(24, 500); const sr = hedefSeri(g); x.fillText(`%${p}${sr >= 2 ? ' · ' + tx('{0} gün seri', sr) : ''}`, cx + w / 2, ty + 66, w); x.textAlign = 'left';
+    x.fillStyle = '#1c1b1822'; x.beginPath(); x.roundRect(bx, ty + 18, bw, 12, 6); x.fill(); x.fillStyle = MUR; x.beginPath(); x.roundRect(bx, ty + 18, Math.max(12, bw * p / 100), 12, 6); x.fill();
+    x.fillStyle = MUR; x.font = yazi(24, 500); const sr = hedefSeri(g); x.fillText(`${DIL === 'en' ? p + '%' : '%' + p}${sr >= 2 ? ' · ' + tx('{0} gün seri', sr) : ''}`, cx + w / 2, ty + 66, w); x.textAlign = 'left';
   }
-  if (!HL.length) { x.fillStyle = '#51608a'; x.font = yazi(36, 500); x.fillText(tx('Henüz hedef yok.'), 80, 400); }
-  x.fillStyle = '#0034d3'; x.font = yazi(32); x.fillText('Hedef Adaları', 80, H - 70); x.fillStyle = '#51608a'; x.font = yazi(26, 500); x.textAlign = 'right'; x.fillText(uzun(U.today).split(',')[0], W - 80, H - 70); x.textAlign = 'left';
+  if (!HL.length) { x.fillStyle = MUR; x.font = yazi(36, 500); x.fillText(tx('Henüz hedef yok.'), 80, 400); }
+  x.fillStyle = MUR; x.font = yazi(32); x.fillText('Hedef Adaları', 80, H - 70); x.fillStyle = MUR; x.font = yazi(26, 500); x.textAlign = 'right'; x.fillText(uzun(U.today).split(',')[0], W - 80, H - 70); x.textAlign = 'left';
   return c;
 }
 let kartUrl = null;
@@ -200,8 +212,8 @@ const telefonBolum = u => `<div class="stack">${!u.yerel ? `<p class="small soft
   : `<p class="small soft">${tx('Aynı Wi-Fi ağındaki telefonundan uygulamayı açıp görevlerini işaretleyebilirsin. İnternete açılmaz; yalnız evindeki ağdan, anahtarlı adresle erişilir.')}</p><div><button type="button" data-a="telac">${tx('Telefondan erişimi aç')}</button></div>`}${u.yerel ? bulutBolum(u.bulutBag || {}) : ''}</div>`;
 const bulutBolum = b => `<h3>${tx('Bulut')}</h3>${b.adres ? `<p class="small soft">${tx('Bilgisayar kapalıyken de telefondan bu adresle açılır:')}</p><code class="adres">${esc(b.adres)}</code><p class="${b.hata ? 'err' : 'small soft'}">${b.hata ? esc(tx(b.hata)) : b.zaman ? tx('Son eşitleme: {0}', new Date(b.zaman).toLocaleTimeString(DIL, { hour: '2-digit', minute: '2-digit' })) : ''}</p><div><button type="button" class="lite" data-a="bulutkapa">${tx('Bulut bağlantısını kes')}</button></div>`
   : `<p class="small soft">${tx('Kendi Cloudflare hesabına kurduğun kopyayla eşitlenir. Hedeflerin, notların, günlüğün, alışveriş listen, haberlerin ve günün posta raporu oraya gider.')}</p><p class="small"><a href="https://github.com/yapaycii/hedef-adalari/blob/main/uygulama/bulut/KURULUM.md" target="_blank" rel="noopener noreferrer">${tx('Nasıl kurulur?')}</a></p><form id="bulutf" class="stack"><div><label for="bua">${tx('Bulut adresi')}</label><input id="bua" type="url" placeholder="https://" autocomplete="off" required></div><div><label for="bus">${tx('Bulut anahtarı')}</label><input id="bus" type="password" autocomplete="off" required></div><p id="bue" class="err" role="alert" hidden></p><div><button>${tx('Buluta bağlan')}</button></div></form>`}`;
-EK.A.bulutkapa = async () => { try { await api('bulut', { body: { kapat: true } }); toast(tx('Bağlantı kesildi. Buluttaki kopya duruyor.')); } catch (e) { toast(e.message); } A.kapat('telefon'); };
-const telefon = async o => { try { await api('telefon', { body: o }); } catch (e) { toast(e.message); } A.kapat('telefon'); };
+EK.A.bulutkapa = async () => { try { await api('bulut', { body: { kapat: true } }); toast(tx('Bağlantı kesildi. Buluttaki kopya duruyor.')); } catch (e) { toast(e.message); } A.ayarlar('telefon'); };
+const telefon = async o => { try { await api('telefon', { body: o }); } catch (e) { toast(e.message); } A.ayarlar('telefon'); };
 EK.A.telac = () => telefon({ acik: true }); EK.A.telkapa = () => telefon({ acik: false }); EK.A.telyenile = () => telefon({ acik: true, yenile: true });
 const yedekBolum = u => u.yerel === false ? `<p class="small soft">${tx('Bunu yalnız bilgisayardan yapabilirsin.')}</p>` : `<div class="stack"><p class="small soft">${tx('Bütün hedeflerin, günlüğün ve fotoğrafların tek dosyada. Yeni bilgisayara geçerken ya da güncellemeden önce al.')}</p><div class="row"><button type="button" data-a="yedekal">${tx('Yedeği indir')}</button><label class="dugme">${tx('Yedekten geri yükle')}<input type="file" id="yedekdosya" accept=".json,application/json" hidden></label></div></div>`;
 EK.A.yedekal = async () => { await kaydet(); location.href = '/api/yedek'; };
@@ -212,20 +224,21 @@ document.addEventListener('change', async e => {
   YD = o; pencere(`<div class="stack"><h2>${tx('Yedek geri yüklensin mi?')}</h2><p class="soft">${tx('{0} tarihli yedek yüklenecek. Şu anki verilerin önce veri/yedek klasörüne kopyalanır; hiçbir şey silinmez.', o.tarih ? uzun(iso(new Date(o.tarih))).split(',')[0] : '?')}</p><div class="row"><button class="pri" data-a="yedekevet">${tx('Geri yükle')}</button><button data-a="close">${tx('Vazgeç')}</button></div></div>`);
 });
 EK.A.yedekevet = async (_, b) => { b.disabled = true; b.textContent = tx('Yükleniyor…'); try { await kaydet(); await api('yedek/yukle', { body: YD }); YD = null; location.reload(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = tx('Geri yükle'); } };
-const surumBolum = u => `<div class="stack"><h3>${tx('Sürüm')}</h3><div class="row sb"><span class="small soft">Hedef Adaları ${esc(u.surum || '')}</span>${u.yerel === false ? '' : `<button type="button" class="lite" data-a="guncbak">${tx('Güncellemeleri denetle')}</button>`}</div><div id="guncs"></div></div>`;
+const guncBak = async () => { const r = await api('guncelleme'); if (r.yeni) localStorage.setItem('hedef-yeni', JSON.stringify(r.yeni)); else if (!r.hata && r.denetim) localStorage.removeItem('hedef-yeni'); seritCiz(); return r; };
 EK.A.guncbak = async (_, b) => {
-  b.disabled = true; let r; try { r = await api('guncelleme'); } catch (e) { r = { hata: e.message }; } b.disabled = false; if (r.yeni) localStorage.setItem('hedef-yeni', r.yeni.surum); else if (!r.hata && r.denetim) localStorage.removeItem('hedef-yeni'); draw(); const k = $('#guncs'); if (!k) return;
-  k.innerHTML = r.hata ? `<p class="err">${esc(tx(r.hata))}</p>` : !r.denetim ? `<p class="small soft">${tx('Bu pakette güncelleme adresi tanımlı değil. Yeni sürüm çıkınca güncelleme dosyasını çift tıklaman yeterli.')}</p>` : r.yeni ? `<div class="row bek"><span><b>${tx('Yeni sürüm: {0}', esc(r.yeni.surum))}</b>${r.yeni.notlar ? ' ' + esc(r.yeni.notlar) : ''}</span>${r.yeni.kur ? `<button class="pri" data-a="gunckur" data-v="${esc(r.yeni.surum)}">${tx('Güncellemeyi kur')}</button>` : r.yeni.indir ? `<button class="lite" data-a="guncac">${tx('İndir')}</button>` : ''}</div>` : `<p class="small soft">${tx('En son sürümü kullanıyorsun.')}</p>`;
+  b.disabled = true; let r; try { r = await guncBak(); } catch (e) { r = { hata: e.message }; } b.disabled = false;
+  if (r.yeni) { A.ayarlar(); $('#ayar').scrollTop = 0; } else toast(r.hata || (r.denetim ? 'En son sürümü kullanıyorsun.' : 'Bu pakette güncelleme adresi tanımlı değil. Yeni sürüm çıkınca güncelleme dosyasını çift tıklaman yeterli.'));
 };
 EK.A.guncac = () => api('guncelleme/ac', { body: {} }).catch(e => toast(e.message));
 EK.A.gunckur = async (v, b) => {
   b.disabled = true; b.textContent = tx('İndiriliyor…');
-  try { await kaydet(); await api('guncelleme/kur', { body: {} }); } catch (e) { b.disabled = false; b.textContent = tx('Güncellemeyi kur'); return toast(e.message); }
+  try { await kaydet(); await api('guncelleme/kur', { body: {} }); } catch (e) { b.disabled = false; b.textContent = tx('Kur'); return toast(e.message); }
   const k = $('#guncs'); if (k) k.innerHTML = `<p class="small">${tx('Güncelleme kuruluyor. Uygulama birkaç saniye kapanıp yeni sürümle açılacak; verilerin olduğu gibi kalır.')}</p>`;
+  Serit.cik(); // pencere açıkken program dosyaları değiştirilemez; güncelleme bitince yeniden açılır
   const bas = Date.now(), bak = async () => { try { const d = await api('durum'); if (d.surum === v) return location.reload(); } catch { } if (Date.now() - bas < 120e3) return setTimeout(bak, 2500); const k = $('#guncs'); if (k) k.innerHTML = `<p class="err">${tx('Güncelleme bitmedi gibi görünüyor. Uygulamayı Ayarlar’dan tamamen kapatıp yeniden aç; olmazsa sürüm sayfasındaki güncelleme dosyasını elle çalıştır.')}</p>`; };
   setTimeout(bak, 5000);
 };
 async function guncellemeOto() {
   if (U.durum.yerel === false || localStorage.getItem('hedef-gunc') === U.today) return; localStorage.setItem('hedef-gunc', U.today);
-  try { const r = await api('guncelleme'); if (r.yeni) { localStorage.setItem('hedef-yeni', r.yeni.surum); draw(); } else if (!r.hata && r.denetim) localStorage.removeItem('hedef-yeni'); } catch { }
+  try { await guncBak(); } catch { }
 }

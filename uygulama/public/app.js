@@ -297,10 +297,9 @@ function programUygula(id) {
 const art = g => ART('ada', g.art, Math.min(1, prog(g)), g.ms.reduce((a, m) => a + m.done, 0), g.id);
 const bar = (a, b) => `<div class="meter"><i style="width:${Math.min(100, a / b * 100)}%"></i></div>`;
 const segs = g => `<span class="segs" role="img" aria-label="${tx('İlerleme yüzde {0}', Math.round(prog(g) * 100))}">${g.ms.map(m => `<i title="${esc(m.t)}: ${m.done}/${m.total}"><u data-s="${m.id}" style="width:${m.done / m.total * 100}%"></u></i>`).join('')}</span>`;
-const sparks = () => [...Array(10)].map((_, k) => `<span class="spark" style="--x:${Math.round(95 * Math.cos(k * .63))}px;--y:${Math.round(60 * Math.sin(k * .63))}px;background:${['#0034d3', '#fff', '#ff6b4a', '#99ccff'][k % 4]}"></span>`).join('');
+const sparks = () => [...Array(10)].map((_, k) => `<span class="spark" style="--x:${Math.round(95 * Math.cos(k * .63))}px;--y:${Math.round(60 * Math.sin(k * .63))}px;background:var(--y-${['murekkep', 'kart', 'mercan', 'lime'][k % 4]})"></span>`).join('');
 const pop = id => U.pop === id ? sparks() + (U.gain ? `<em class="gain">${esc(U.gain)}</em>` : '') : '';
 const cloud = s => `<svg class="cloud" viewBox="0 0 120 50" aria-hidden="true" style="${s}"><path d="M20 44a14 14 0 0 1 2-28 22 22 0 0 1 41-6 18 18 0 0 1 28 10 12 12 0 0 1 6 24Z"/></svg>`;
-const squig = '<svg class="squig" viewBox="0 0 310 225" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><path d="M30 36q12-22 22 0t22 0 22 0M150 40c0-22 34-20 30 4-4 20-40 12-32-12 8-22 48-18 46 12M236 22q26 4 14 22t14 26M284 40l8 8M216 92q22-24 26 0t24-4M282 100q-20 14 0 28"/></svg>';
 const nereye = (id, sec, bos = 'Günlük (kendi adası)') => `<select id="${id}" aria-label="${tx('Hangi ada')}"><option value="">${tx(bos)}</option>${D.goals.map(g => `<option value="${esc(g.id)}" ${sec === g.id ? 'selected' : ''}>${tx('{0} adası', esc(g.name))}</option>`).join('')}</select>`;
 // Uzun açıklamalar kısa maddeler halinde
 const mad = (...L) => `<ul class="mad small soft">${L.map(x => `<li>${tx(x)}</li>`).join('')}</ul>`;
@@ -308,12 +307,14 @@ const mad = (...L) => `<ul class="mad small soft">${L.map(x => `<li>${tx(x)}</li
 const kat = (k, baslik, ek, ic) => `<details class="kat" data-k="${k}"${U.ac.has(k) ? ' open' : ''}><summary>${baslik}${ek ? ` <span class="small soft">${ek}</span>` : ''}</summary><div class="stack">${ic}</div></details>`;
 document.addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) U.ac[e.target.open ? 'add' : 'delete'](k); }, true);
 // Küçük çizgi simgeler (düğmelerde). İ(ad) svg döndürür.
-const SIMGE = { yerust: '<rect x="4" y="4" width="16" height="8" rx="2"/><path d="M4 16h7M4 20h7M14 16h6M14 20h6"/>', yeryan: '<rect x="4" y="4" width="8" height="16" rx="2"/><path d="M15 5h5M15 10h5M15 15h5M15 20h5"/>', tut: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>', uyari: '<path d="M12 4l9 16H3Z"/><path d="M12 10v4M12 17h.01"/>', saat: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', duzenle: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="M14 6l4 4"/>', degistir: '<path d="M4 9a8 8 0 0 1 14-4l2 2M20 4v3h-3M20 15a8 8 0 0 1-14 4l-2-2M4 20v-3h3"/>', cikar: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v6M13.5 11v6"/>', ekle: '<path d="M12 5v14M5 12h14"/>', ok: '<path d="M8 10l4 4 4-4"/>', gorev: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', program: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/>', notlar: '<path d="M6 3h9l4 4v14H6Z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>', claude: '<path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8M8 12h5"/>', gecmis: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>', bilgi: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', eksi: '<path d="M5 12h14"/>', kapat: '<path d="M6 6l12 12M18 6L6 18"/>', sol: '<path d="M15 5l-7 7 7 7"/>', sag: '<path d="M9 5l7 7-7 7"/>', arti: '<path d="M12 5v14M5 12h14"/>', tik: '<path d="M5 12.5l4.5 4.5L19 7"/>', tekrar: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>', nokta: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', oncelik: '<path d="M6 19v-4M12 19v-9M18 19V5"/>', bayrak: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', ev: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>', planla: '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3Z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9Z"/>' };
+const SIMGE = { yerust: '<rect x="4" y="4" width="16" height="8" rx="2"/><path d="M4 16h7M4 20h7M14 16h6M14 20h6"/>', yeryan: '<rect x="4" y="4" width="8" height="16" rx="2"/><path d="M15 5h5M15 10h5M15 15h5M15 20h5"/>', tut: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>', uyari: '<path d="M12 4l9 16H3Z"/><path d="M12 10v4M12 17h.01"/>', saat: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', degistir: '<path d="M4 9a8 8 0 0 1 14-4l2 2M20 4v3h-3M20 15a8 8 0 0 1-14 4l-2-2M4 20v-3h3"/>', claude: '<path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8M8 12h5"/>', gecmis: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>', eksi: '<path d="M5 12h14"/>', nokta: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', oncelik: '<path d="M6 19v-4M12 19v-9M18 19V5"/>', bayrak: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', planla: '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3Z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9Z"/>' };
+// Ortak ikonlarda (ikonlar.js) karşılığı olanlar oradan gelir.
+const ORTAK = { duzenle: 'Duzenle', cikar: 'Sil', ekle: 'Ekle', ok: 'Asagi', gorev: 'Liste', program: 'Tarih', notlar: 'Not', bilgi: 'Bilgi', kapat: 'Kapat', sol: 'Geri', sag: 'Ileri', arti: 'Ekle', tik: 'Tamam', tekrar: 'Abonelik', ev: 'Ev' };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 // Dikte düğmesi: tarayıcının ses tanımasıyla yazdırır (Claude kullanmaz). Desteklenmeyen tarayıcıda görünmez.
 const mik = id => SR ? `<button type="button" class="ib mik" data-a="dikte" data-v="${id}" title="${tx('Sesle yaz')}" aria-label="${tx('Sesle yaz')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : '';
 let DIKTE = null;
-const İ = ad => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SIMGE[ad]}</svg>`;
+const İ = ad => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SIMGE[ad] || `<path d="${IKON[ORTAK[ad]]}"/>`}</svg>`;
 const ikDugme = (ad, eylem, v, etiket, cls = '') => `<button class="ib ${cls}" data-a="${eylem}" data-v="${esc(v)}" title="${esc(etiket)}" aria-label="${esc(etiket)}">${İ(ad)}</button>`;
 const saat = m => m < 60 ? tx('{0} dakika', m) : m % 60 ? tx('{0} saat {1} dakika', Math.floor(m / 60), m % 60) : m === 60 ? tx('1 saat') : tx('{0} saat', m / 60);
 
@@ -330,10 +331,10 @@ const hedefBugun = g => bugun().tasks.filter(t => t.g === g.id);
 // Kritik: hedef tarihi 14 gün içinde ve bitmemiş, ya da ilerleme geçen sürenin belirgin gerisinde.
 const kritik = g => { if (g.tur === 'aliskanlik' || !g.due) return false; const kalan = fark(U.today, g.due), top = Math.max(1, fark(g.basla || U.today, g.due)), gecen = Math.min(1, Math.max(0, fark(g.basla || U.today, U.today) / top)); return prog(g) < 1 && ((kalan >= 0 && kalan <= 14) || prog(g) + 0.2 < gecen); };
 const yildiz = g => { const L = hedefBugun(g); if (!L.length) return ''; const k = kritik(g) && L.some(t => !t.done), G4 = L.slice(0, 4);
-  return `<span class="gy${k ? ' kritik' : ''}" title="${esc(tx('Bugün {0} görev', L.length) + (k ? ' · ' + tx('Kritik') : '') + ': ' + L.map(t => t.t).join(', '))}">${G4.map(t => `<i class="${t.done ? 'ok' : ''}">★</i>`).join('')}${L.length > 4 ? `<b>+${L.length - 4}</b>` : ''}</span>`; };
+  return `<span class="gy${k ? ' kritik' : ''}" title="${esc(tx('Bugün {0} görev', L.length) + (k ? ' · ' + tx('Kritik') : '') + ': ' + L.map(t => t.t).join(', '))}">${G4.map(t => `<i class="${t.done ? 'ok' : ''}"></i>`).join('')}${L.length > 4 ? `<b>+${L.length - 4}</b>` : ''}</span>`; };
 function garden() {
   const gunluk = bugun().tasks.filter(t => !gorevAda(t) && !(t.done && t.adaYok));
-  return `<section class="garden" aria-label="${tx('Adaların')}">${cloud('left:31%;top:7%')}${cloud('')}<div class="row sb rel"><span class="row"><span class="pill">${uzun(U.today)}</span>${genelSeri() ? `<button type="button" class="pill seripill" data-a="scr" data-v="ozet" title="${tx('{0} günlük serin var. En uzun serin {1} gün. Özeti aç', genelSeri(), enUzunSeri())}" aria-label="${tx('{0} günlük serin var. En uzun serin {1} gün. Özeti aç', genelSeri(), enUzunSeri())}">${ALEV}${genelSeri()}</button>` : ''}${yeniSurumVar() ? `<button type="button" class="pill yenipill" data-a="yenisurum" title="${tx('Kurmak için tıkla')}">${İ('tekrar')}${tx('Yeni sürüm: {0}', esc(localStorage.getItem('hedef-yeni')))}</button>` : ''}</span><span class="row"><button type="button" class="pill eklep" data-a="eklemenu" aria-haspopup="menu">${İ('ekle')}${tx('Ekle')}</button><button class="pill pillb" data-a="scr" data-v="hedef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/></svg>${tx('Hedefler')}</button><span class="pill">${tx('Seviye {0}', Math.floor(D.xp / 10) + 1)}<span class="meter"><i style="width:${D.xp % 10 * 10}%"></i></span></span></span></div>
+  return `<section class="garden" aria-label="${tx('Adaların')}">${cloud('left:31%;top:7%')}${cloud('')}<div class="row sb rel"><span class="row"><span class="pill">${uzun(U.today).replace(/ \d{4}/, '')}</span>${genelSeri() ? `<button type="button" class="pill seripill" data-a="scr" data-v="ozet" title="${tx('{0} günlük serin var. En uzun serin {1} gün. Özeti aç', genelSeri(), enUzunSeri())}" aria-label="${tx('{0} günlük serin var. En uzun serin {1} gün. Özeti aç', genelSeri(), enUzunSeri())}">${ALEV}${genelSeri()}</button>` : ''}</span><span class="row"><button type="button" class="pill eklep" data-a="eklemenu" aria-haspopup="menu">${İ('ekle')}${tx('Ekle')}</button><button class="pill pillb" data-a="scr" data-v="hedef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/></svg>${tx('Hedefler')}</button><span class="pill">${tx('Seviye {0}', Math.floor(D.xp / 10) + 1)}<span class="meter"><i style="width:${D.xp % 10 * 10}%"></i></span></span></span></div>
   <div class="trees kay" id="adat" style="--n:${Math.min(10, Math.max(3, D.goals.length))}">${D.goals.map(g => `<button class="isle" data-a="hpop" data-v="${esc(g.id)}">${pop(g.id)}${seriRozet(g)}${yildiz(g)}<div class="${U.pop === g.id ? 'pop' : ''}">${art(g)}</div><b>${esc(g.name)}</b>${segs(g)}</button>`).join('')}</div>
   ${gunluk.length ? `<div class="rel"><div class="daily kay" id="adag" style="--n:${Math.min(10, Math.max(3, D.goals.length))}">${gunluk.map(t => `<button type="button" class="isle" data-a="gbilgi" data-v="${esc(t.id)}" title="${esc(t.t)}" aria-label="${esc(tx('Ayrıntılar ve notlar'))}: ${esc(t.t)}">${pop(t.id)}<span class="bugi" title="${tx('Bugünün adası')}" aria-label="${tx('Bugünün adası')}"></span><div class="${U.pop === t.id ? 'pop' : ''}">${ART('ada', gunlukTur(t.t), t.done ? 1 : 0, 0, t.id)}</div><span class="dn">${esc(t.t)}</span></button>`).join('')}</div></div>` : ''}${boyTut()}</section>`;
 }
@@ -377,13 +378,13 @@ function hedefIc(g) {
     ${cv ? `<div class="hp hikili" data-p="claude"${U.htab === 'claude' ? '' : ' hidden'}><section class="card stack" id="hsoh">${hsIc(g)}</section><section class="card stack" id="hhaf">${hafIc(g)}</section></div>` : ''}</div>`;
 }
 
-/* ---------- adalar alanının boyu: yan yana düzende sağ kenar (genişlik), altlı üstlü düzende alt kenar (ada boyu). Geniş ekranda düzeni kullanıcı seçer, dar ekran hep altlı üstlüdür. Aygıta özel, tarayıcıda durur. ---------- */
+/* ---------- adalar alanının boyu: yan yana düzende sağ kenar (genişlik), altlı üstlü düzende alt kenar (ada boyu). Geniş ekranda düzeni kullanıcı seçer, dar ekran hep altlı üstlüdür. gorAl/gorYaz ile saklanır (ekler.js). ---------- */
 const GENIS = matchMedia('(min-width:1081px)');
-const yanda = () => GENIS.matches && localStorage.getItem('ada-yer') !== 'ust';
+const yanda = () => GENIS.matches && gorAl('ada-yer') !== 'ust';
 const boyAyar = () => yanda() ? { css: '--ae', ad: 'ada-en', az: 28, cok: 75, ilk: 48, br: '%' } : { css: '--ab', ad: 'ada-boy', az: 44, cok: 240, ilk: GENIS.matches ? 110 : 76, br: 'px' };
-const boyOku = b => +localStorage.getItem(b.ad) || b.ilk;
+const boyOku = b => +gorAl(b.ad) || b.ilk;
 const boyUygula = () => { const b = boyAyar(); document.documentElement.dataset.yer = yanda() ? 'yan' : 'ust'; document.documentElement.style.setProperty(b.css, boyOku(b) + b.br); };
-function boyYaz(n) { const b = boyAyar(); localStorage.setItem(b.ad, Math.round(Math.max(b.az, Math.min(b.cok, n)))); boyUygula(); document.querySelector('.boyt')?.setAttribute('aria-valuenow', boyOku(b)); }
+function boyYaz(n) { const b = boyAyar(); gorYaz(b.ad, String(Math.round(Math.max(b.az, Math.min(b.cok, n))))); boyUygula(); document.querySelector('.boyt')?.setAttribute('aria-valuenow', boyOku(b)); }
 const boyTut = () => { const b = boyAyar(); return `<div class="boyt" role="separator" tabindex="0" aria-orientation="${yanda() ? 'vertical' : 'horizontal'}" aria-valuemin="${b.az}" aria-valuemax="${b.cok}" aria-valuenow="${boyOku(b)}" aria-label="${tx('Adalar alanının boyu')}" title="${tx('Sürükleyerek boyutlandır, çift tıklayınca ilk boyuna döner')}"></div>`; };
 boyUygula(); GENIS.addEventListener('change', () => { boyUygula(); if (D && !mesgul()) draw(); });
 document.addEventListener('pointerdown', e => {
@@ -428,16 +429,16 @@ const V = {
   },
   posta() {
     const r = P.rapor;
-    return `<div class="bento"><section class="card stack"><div><h1>${tx('Sabah postası')}</h1><p class="soft">${r ? tx('Bugünün raporu') : P.bagli ? tx('Bugünün raporu henüz gelmedi.') : tx('Gmail’i bağlayınca raporun burada görünecek.')}</p></div>
+    return `<div class="stack">${haberSekme()}<div class="bento"><section class="card stack"><div><h1>${tx('Sabah postası')}</h1><p class="soft">${r ? tx('Bugünün raporu') : P.bagli ? tx('Bugünün raporu henüz gelmedi.') : tx('Gmail’i bağlayınca raporun burada görünecek.')}</p></div>
     ${r ? r.bolum.map(postaBolum).join('') : ''}</section>
     <aside class="col"><section class="card next stack">${P.bagli ? `<div class="row sb"><h2>${tx('Gmail bağlı')}</h2>${bilgiDugme()}</div><p class="small soft">${esc(P.kullanici)}<br>${P.kontrol ? tx('Son kontrol: {0}.', new Date(P.kontrol).toLocaleTimeString(DIL, { hour: '2-digit', minute: '2-digit' })) + ' ' : ''}${tx('Rapor günde bir kez, saat {0} olunca alınır.', esc(U.durum.saat))}</p>${P.hata ? `<p class="err">${esc(P.hata)}</p>` : ''}<div class="row"><button class="pri" data-a="postabak">${tx('Şimdi kontrol et')}</button><button data-a="postacik">${tx('Bağlantıyı kaldır')}</button></div>`
       : `<div class="row sb"><h2>${tx('Gmail’i bağla')}</h2>${bilgiDugme()}</div><form class="stack" id="hesf"><div><label for="hk">${tx('Gmail adresin')}</label><input id="hk" type="email" autocomplete="off" required></div><div><label for="hs">${tx('Uygulama şifresi')}</label><input id="hs" type="password" autocomplete="off" required></div><p class="err" id="hese" hidden></p><div><button class="pri">${tx('Bağla')}</button></div></form>${mad('Uygulama yalnız günlük raporunu ve “Cevapla” dediğin maili okur.', 'Sen onaylamadan mail göndermez.', 'Şifre bu bilgisayarda şifreli saklanır.')}`}</section>
-    <section class="card"><details><summary>${tx('Raporu elle yapıştır')}</summary><form class="stack" id="yapf" style="margin-top:12px"><textarea id="yap" aria-label="${tx('Rapor metni')}" placeholder="${tx('Raporun tamamını buraya yapıştır')}" required></textarea><p class="err" id="yape" hidden></p><div><button>${tx('Göster')}</button></div></form></details></section></aside></div>`;
+    <section class="card"><details><summary>${tx('Raporu elle yapıştır')}</summary><form class="stack" id="yapf" style="margin-top:12px"><textarea id="yap" aria-label="${tx('Rapor metni')}" placeholder="${tx('Raporun tamamını buraya yapıştır')}" required></textarea><p class="err" id="yape" hidden></p><div><button>${tx('Göster')}</button></div></form></details></section></aside></div></div>`;
   },
   takvim() {
     const b = dt(U.today), ilk = new Date(b.getFullYear(), b.getMonth() + U.ay, 1, 12), bas = ekle(iso(ilk), -((ilk.getDay() + 6) % 7)), son = new Date(ilk.getFullYear(), ilk.getMonth() + 1, 0, 12), hafta = Math.ceil((fark(bas, iso(son)) + 1) / 7), sec = U.gunSec || U.today;
     const gunun = d => D.plans.filter(p => planVar(p, d)).sort((a, b) => (a.saat || '99').localeCompare(b.saat || '99')), bitis = d => D.goals.filter(g => g.due === d), L = gunun(sec), yap = (D.days[sec]?.tasks || []).filter(t => t.done), kalan = sec === U.today ? bugun().tasks.filter(t => !t.done && !t.planId) : [];
-    return `<div class="bento"><section class="card stack aytk" style="--hs:${hafta}"><div class="row sb"><h1>${AY[ilk.getMonth()]} ${ilk.getFullYear()}</h1><div class="row"><button class="ic" data-a="ay" data-v="-1" aria-label="${tx('Önceki ay')}">‹</button><button data-a="ay" data-v="0">${tx('Bugün')}</button><button class="ic" data-a="ay" data-v="1" aria-label="${tx('Sonraki ay')}">›</button></div></div>
+    return `<div class="bento"><section class="card stack aytk" style="--hs:${hafta}"><div class="row sb"><h1>${AY[ilk.getMonth()]} ${ilk.getFullYear()}</h1><div class="row"><button class="ic" data-a="ay" data-v="-1" aria-label="${tx('Önceki ay')}">${İ('sol')}</button><button data-a="ay" data-v="0">${tx('Bugün')}</button><button class="ic" data-a="ay" data-v="1" aria-label="${tx('Sonraki ay')}">${İ('sag')}</button></div></div>
     <div class="ayg"><div class="ayb" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 0].map(i => `<span>${GK[i]}</span>`).join('')}</div>${[...Array(hafta * 7)].map((_, i) => { const d = ekle(bas, i), P_ = gunun(d), H = bitis(d), n = P_.length + H.length, goster = n > 3 ? hafta > 5 ? 1 : 2 : 3, ay = dt(d).getMonth() === ilk.getMonth(); return `<button class="ayc ${ay ? '' : 'dis'} ${d === U.today ? 'now' : ''}" data-a="gunsec" data-v="${d}" aria-pressed="${d === sec}" aria-label="${uzun(d)}${n ? ', ' + tx('{0} plan', n) : ''}"><b>${dt(d).getDate()}</b>${H.map(g => `<span class="ce bit">${tx('{0} hedefi', esc(g.name))}</span>`).join('')}${P_.slice(0, goster).map(p => `<span class="ce">${p.saat ? p.saat + ' ' : ''}${esc(p.t)}</span>`).join('')}${P_.length > goster ? `<span class="small soft">+${tx('{0} plan', P_.length - goster)}</span>` : ''}</button>`; }).join('')}</div></section>
     <aside class="card next stack kay yan" id="gunk"><div><h2>${uzun(sec).split(', ')[1]}</h2><p class="soft">${uzun(sec).split(', ')[0]}</p></div>${bitis(sec).map(g => `<p>${tx('<b>{0}</b> hedefinin son günü', esc(g.name))}</p>`).join('')}
     ${L.length ? `<div class="cl">${L.map(p => `<button class="ev" data-a="plan" data-v="${p.id}|${sec}"><b>${esc(p.t)}</b><br><span class="small soft">${[p.saat, `${p.min} ${tx('dk')}`, p.g && G(p.g)?.name, p.haftalik && tx('her hafta')].filter(Boolean).map(esc).join(', ')}</span></button>`).join('')}</div>` : `<p class="soft">${tx('Bu gün için plan yok.')}</p>`}
@@ -446,8 +447,8 @@ const V = {
   },
   haber() {
     const h = U.haber || { konular: [] };
-    return `<div class="stack"><section class="card stack"><div class="row sb"><h1>${tx('Haberler')}</h1>${D.topics.length ? `<button data-a="haberyenile">${tx('Şimdi yenile')}</button>` : ''}</div><p class="soft">${D.topics.length ? tx('Her gün {0} olunca yenilenir', esc(U.durum.saat)) + (h.zaman ? '. ' + tx('Son yenileme: {0}', `${kisa(iso(new Date(h.zaman)))} ${new Date(h.zaman).toLocaleTimeString(DIL, { hour: '2-digit', minute: '2-digit' })}`) : '') + '.' : tx('Takip etmek istediğin konuları ekle, haberleri her gün {0} olunca gelsin.', esc(U.durum.saat))}</p>
-    ${D.topics.length ? `<div class="row">${D.topics.map(t => `<button class="lite" data-a="konusil" data-v="${esc(t)}" aria-label="${tx('{0} konusunu çıkar', esc(t))}">${esc(t)} ✕</button>`).join('')}</div>` : ''}<form class="addf kn2" id="konuf"><textarea id="kn" class="uz" rows="1" placeholder="${tx('Konu, kişi ya da site (örneğin fotoğrafçılık ya da bbc.com/turkce)')}" aria-label="${tx('Yeni konu')}" maxlength="200" required></textarea><button>${tx('Ekle')}</button></form></section>
+    return `<div class="stack">${haberSekme()}<section class="card stack"><div class="row sb"><h1>${tx('Haberler')}</h1>${D.topics.length ? `<button data-a="haberyenile">${tx('Şimdi yenile')}</button>` : ''}</div><p class="soft">${D.topics.length ? tx('Her gün {0} olunca yenilenir', esc(U.durum.saat)) + (h.zaman ? '. ' + tx('Son yenileme: {0}', `${kisa(iso(new Date(h.zaman)))} ${new Date(h.zaman).toLocaleTimeString(DIL, { hour: '2-digit', minute: '2-digit' })}`) : '') + '.' : tx('Takip etmek istediğin konuları ekle, haberleri her gün {0} olunca gelsin.', esc(U.durum.saat))}</p>
+    ${D.topics.length ? `<div class="row">${D.topics.map(t => `<button class="lite ikm" data-a="konusil" data-v="${esc(t)}" aria-label="${tx('{0} konusunu çıkar', esc(t))}">${esc(t)}${İ('kapat')}</button>`).join('')}</div>` : ''}<form class="addf kn2" id="konuf"><textarea id="kn" class="uz" rows="1" placeholder="${tx('Konu, kişi ya da site (örneğin fotoğrafçılık ya da bbc.com/turkce)')}" aria-label="${tx('Yeni konu')}" maxlength="200" required></textarea><button>${tx('Ekle')}</button></form></section>
     <div class="haberg">${D.topics.map(t => { const k = h.konular.find(k => k.konu === t); return `<section class="card"><h2>${esc(t)}</h2>${k?.hata ? `<p class="err">${esc(tx(k.hata))}</p>` : ''}${k ? haberL(k.haber.map(x => `<a class="hb" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.ad)}<span class="small soft">${[x.kaynak, x.t && kisa(iso(new Date(x.t)))].filter(Boolean).map(esc).join(', ')}</span></a>`), t) || (k.hata ? '' : `<p class="soft">${tx('Son iki haftada bu konuda haber bulunamadı.')}</p>`) : `<p class="soft">${tx('Haberler getiriliyor…')}</p>`}</section>`; }).join('')}</div></div>`;
   },
   notlar() {
@@ -465,16 +466,23 @@ const V = {
   }
 };
 const SORU = ['Bugün ne öğrendim?', 'Ne zorladı?', 'Yarın ilk işim ne?'].map(s => tx(s));
-const NAV = { bugun: [tx('Bugün'), '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/>'], takvim: [tx('Takvim'), '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>'], notlar: [tx('Notlar'), '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6ZM6 3v18M10 8h5M10 12h5"/>'], ozet: [tx('Özet'), '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>'], posta: [tx('Posta'), '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>'], haber: [tx('Haberler'), '<path d="M4 5h13v14H6a2 2 0 0 1-2-2ZM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h3"/>'] };
-const DIGER = ['posta', 'haber'], AYAR_SVG = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>';
-
-const AY_SVG = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>', GUNES_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>';
-const temaDugme = () => { const k = document.documentElement.dataset.tema === 'koyu'; return `<button data-a="tema"><svg viewBox="0 0 24 24" aria-hidden="true">${k ? GUNES_SVG : AY_SVG}</svg>${tx(k ? 'Açık' : 'Koyu')}</button>`; };
+const NAV = { bugun: ['Ev', 'Bugün'], takvim: ['Tarih', 'Takvim'], notlar: ['Not', 'Notlar'], ozet: ['Grafik', 'Özet'], haber: ['Belge', 'Haberler'] };
+const NAV_UST = { gunluk: 'notlar', posta: 'haber', hedef: 'bugun' }; // menüde kendi yeri olmayan ekranlar
+const yukari = () => { scrollTo(0, 0); $('#main').scrollTop = 0; }, kaydir = y => { scrollBy(0, y); $('#main').scrollBy(0, y); }; // pencerede #main, tarayıcıda sayfa kayar
+const haberSekme = () => U.durum.posta ? `<div class="row chips" role="group" aria-label="${tx('Haberler')}">${[['haber', 'Haberler'], ['posta', 'Posta']].map(([k, x]) => `<button data-a="scr" data-v="${k}" aria-pressed="${U.scr === k}">${tx(x)}</button>`).join('')}</div>` : '';
+function seritCiz() {
+  const m = $('#menu'), y = yeniSurum(), g = $('#gunc'), a = $('#ayarlar');
+  if (!m.innerHTML) {
+    m.innerHTML = Object.entries(NAV).map(([k, [ic, ad]]) => `<button data-a="scr" data-v="${k}">${ikon(ic)}<span>${tx(ad)}</span></button>`).join(''); m.setAttribute('aria-label', tx('Ekranlar'));
+    g.innerHTML = ikon('Indir') + tx('Güncelle'); a.innerHTML = ikon('Ayarlar'); a.title = tx('Ayarlar');
+  }
+  const s = NAV_UST[U.scr] || U.scr; for (const b of m.children) b.dataset.v === s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  g.hidden = !y; a.classList.toggle('y-nokta', !!y); a.setAttribute('aria-label', tx('Ayarlar') + (y ? ', ' + tx('Yeni sürüm: {0}', y.surum) : ''));
+}
 const bosKart = () => `<section class="card stack"><h2>${tx('Henüz bir hedefin yok')}</h2><p class="soft">${tx('İlk hedefini ekle; her hedef bir ada olur ve çalıştıkça büyür.')}</p><div><button class="pri" data-a="hedefduz">${tx('İlk hedefini ekle')}</button></div></section>`;
 function draw() {
   if (U.scr === 'posta' && !U.durum.posta) U.scr = 'bugun';
-  // Telefonda alt menü beş düğme: .nd olanlar "Diğer" penceresinde durur (style.css).
-  $('#nav').innerHTML = Object.entries(NAV).filter(([k]) => k !== 'posta' || U.durum.posta).map(([k, [v, ic]]) => `<button data-a="scr" data-v="${k}" class="${DIGER.includes(k) ? 'nd' : ''}" ${U.scr === k || (k === 'notlar' && U.scr === 'gunluk') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${v}</button>`).join('') + `<button data-a="kapat" class="nd"><svg viewBox="0 0 24 24" aria-hidden="true">${AYAR_SVG}</svg>${tx('Ayarlar')}</button><button data-a="diger" class="ndg" ${DIGER.includes(U.scr) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${SIMGE.nokta}</svg>${tx('Diğer')}</button>`;
+  seritCiz();
   const kay = U.cizili === U.scr ? [...document.querySelectorAll('#main .kay')].map(e => [e.id, e.scrollTop]) : []; U.cizili = U.scr;
   $('#main').innerHTML = V[U.scr](); kartDiz(); hsKaydir(); for (const [id, y] of kay) if (y && $('#' + id)) $('#' + id).scrollTop = y; // liste kendi içinde kaydığı yerde kalır
   if (U.anim) { const u = $(`[data-s="${U.anim[0]}"]`); if (u) { const w = u.style.width; u.style.transition = 'none'; u.style.width = U.anim[1] + '%'; u.offsetWidth; u.style.transition = ''; u.style.width = w; } U.anim = null; }
@@ -509,11 +517,10 @@ function hedefPencere(g) {
   <div class="hedefalan"><label>${tx('Eşikler ve adım sayıları')}</label><p class="small soft" style="margin:-4px 0 8px">${tx('Bir adım, bu hedefte bitirdiğin bir görevdir. Örneğin 8 hafta, haftada 3 gün: 24 adım.')}</p><div id="msl">${(g?.ms || [null]).map(msSatir).join('')}</div><button type="button" class="lite" data-a="msekle">${tx('Eşik ekle')}</button></div><div class="row"><button class="pri">${tx('Kaydet')}</button>${g ? `<button type="button" data-a="hedefsil" data-v="${esc(g.id)}">${tx(al ? 'Alışkanlığı sil' : 'Hedefi sil')}</button>` : ''}</div></form>${sohbetli ? `<section class="duzsoh stack" data-g="${esc(g.id)}"><div class="row sb duzsb"><span class="small soft">${tx('Değişiklikleri Claude ile konuşabilirsin; şimdiye kadar yaptıklarına bakar.')}</span><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><div class="stack duzic">${hsIc(g)}</div></section></div>` : ''}`, sohbetli ? 'duzw' : '');
   turAyarla(); if (sohbetli) hsKaydir();
 }
-const SESSIZ = new Set(['close', 'say', 'pick', 'plan', 'yeniplan', 'hedefduz', 'msekle', 'mssil', 'kapat', 'kapatevet', 'kur', 'sabahsimdi', 'haberyenile', 'postabak', 'postacik', 'hedefsil', 'pgun', 'pbol', 'pvazgec', 'pyeni', 'pkaldir']); // kendi çizimini yapan ya da ekranı değiştirmeyenler
+const SESSIZ = new Set(['close', 'say', 'pick', 'plan', 'yeniplan', 'hedefduz', 'msekle', 'mssil', 'ayarlar', 'ayarkapa', 'dilsec', 'bildsec', 'kapatevet', 'sabahsimdi', 'haberyenile', 'postabak', 'postacik', 'hedefsil', 'pgun', 'pbol', 'pvazgec', 'pyeni', 'pkaldir']); // kendi çizimini yapan ya da ekranı değiştirmeyenler
 const A = {
-  yer() { localStorage.setItem('ada-yer', yanda() ? 'ust' : 'yan'); boyUygula(); },
-  tema: () => temaSec(document.documentElement.dataset.tema === 'koyu' ? 'acik' : 'koyu'),
-  scr: v => { if ($('#dlg').open) { U.hpop = null; $('#dlg').close(); } U.scr = v; U.kartduz = false; U.goal = null; U.jday = null; U.edit = null; scrollTo(0, 0); },
+  yer() { gorYaz('ada-yer', yanda() ? 'ust' : 'yan'); boyUygula(); },
+  scr: v => { if ($('#dlg').open) { U.hpop = null; $('#dlg').close(); } U.scr = v; U.kartduz = false; U.goal = null; U.jday = null; U.edit = null; yukari(); },
   hizli: () => { PL.no++; PL.bekle = false; oner(); planBitti(); },
   konus: v => { const u = bugun().uyari; hs(v).taslak ||= `${u?.metin || ''} ${tx('Planı buna göre birlikte güncelleyelim.')}`.trim(); A.hpop(v + '|claude'); },
   hafsil: v => { const g = G(U.goal); g.hafiza = g.hafiza.filter(h => h.id !== v); save(); },
@@ -532,7 +539,7 @@ const A = {
   sablonsil: v => { const [id, i] = v.split('|'); G(U.goal).ms.find(m => m.id === id).tasks.splice(+i, 1); save(); },
   hssor: v => { hsSor(U.goal, v); }, hsuygula: v => { hsUygula(v); if (document.querySelector(`#dlg[open] .duzsoh[data-g="${v}"]`)) hedefPencere(G(v)); }, hsgeri: () => hsGeri(), hsred: v => { delete G(v).oneri; G(v).sohbet.push({ not: 1, x: 'Öneriden vazgeçildi' }); save(); }, hstemiz: v => { const g = G(v); delete g.sohbet; delete g.oneri; hs(v).hata = ''; save(); },
   onyap: v => oneriYap(v), onred: v => { const d = bugun(); d.oneriler = d.oneriler.filter(o => o.id !== v); save(); },
-  sabahsimdi: async (_, b) => { b.disabled = true; b.textContent = tx('Bakıyor…'); try { const n = await sabahBak(true); if (n > 0) { U.scr = 'bugun'; scrollTo(0, 0); } else toast(n === 'yok' ? 'Son bakıştan beri yeni bir yazı yok' : 'Değiştirmem gereken bir şey bulamadım'); } catch (e) { toast(e.message); } draw(); },
+  sabahsimdi: async (_, b) => { b.disabled = true; b.textContent = tx('Bakıyor…'); try { const n = await sabahBak(true); if (n > 0) { U.scr = 'bugun'; yukari(); } else toast(n === 'yok' ? 'Son bakıştan beri yeni bir yazı yok' : 'Değiştirmem gereken bir şey bulamadım'); } catch (e) { toast(e.message); } draw(); },
   haberyenile: async (_, b) => { b.disabled = true; b.textContent = tx('Yenileniyor…'); await haberAl(true); draw(); },
   ay: v => { U.ay = +v ? U.ay + +v : 0; if (!+v) U.gunSec = null; }, gunsec: v => U.gunSec = v,
   calac: v => { U.calAc = U.calAc === v ? null : v; },
@@ -543,24 +550,45 @@ const A = {
   hedefsilevet: v => { D.goals = D.goals.filter(g => g.id !== v); D.plans.forEach(p => { if (p.g === v) p.g = null; }); bugun().tasks = bugun().tasks.filter(t => t.g !== v || t.done || (t.sabit && !t.prog)); U.goal = U.hpop = null; planEsle(); save(); $('#dlg').close(); },
   mailcikar: v => { const d = bugun(); d.tasks = d.tasks.filter(t => t.t !== v || t.done); save(); toast('Plandan çıkarıldı'); },
   mailtask: v => { bugun().tasks.push({ id: uid(), sabit: true, g: null, t: v, min: 15, why: 'Postadan geldi', eklendi: saatSimdi(), posta: postaKaydi(v) }); save(); toast('Bugünün planına eklendi'); },
-  postabak: async (_, b) => { b.disabled = true; b.textContent = 'Bakılıyor…'; try { P = await api('posta/kontrol', { body: {} }); } catch (e) { toast(e.message); } draw(); },
+  postabak: async (_, b) => { b.disabled = true; b.textContent = tx('Bakılıyor…'); try { P = await api('posta/kontrol', { body: {} }); } catch (e) { toast(e.message); } draw(); },
   postacik: async () => { try { P = await api('posta/cikar', { body: {} }); toast('Gmail bağlantısı kaldırıldı'); } catch (e) { toast(e.message); } draw(); },
-  konusil: v => { D.topics = D.topics.filter(t => t !== v); save(); if (U.haber) U.haber.konular = U.haber.konular.filter(k => k.konu !== v); }, jgun: v => { U.jday = v || null; U.jkayit = null; scrollTo(0, 0); },
+  konusil: v => { D.topics = D.topics.filter(t => t !== v); save(); if (U.haber) U.haber.konular = U.haber.konular.filter(k => k.konu !== v); }, jgun: v => { U.jday = v || null; U.jkayit = null; yukari(); },
   fotosil: v => { sayfa().photos = sayfa().photos.filter(f => f !== v); save(); },
   pgun: v => { const s = PS(U.goal), n = +v; s.metin = $('#pgm')?.value ?? s.metin; s.gunler = s.gunler.includes(n) ? (s.gunler.length > 1 ? s.gunler.filter(x => x !== n) : s.gunler) : [...s.gunler, n].sort(); progCiz(U.goal); },
   pbol: v => programBolIste(U.goal, v), pvazgec: () => { Object.assign(PS(U.goal), { taslak: null, yeni: false }); progCiz(U.goal); }, pyeni: () => { PS(U.goal).yeni = true; progCiz(U.goal); }, puygula: () => programUygula(U.goal),
   pkaldir: () => pencere(`<div class="stack"><h2>${tx('Program kaldırılsın mı?')}</h2><p class="soft">${tx('Bugün sayfasına program görevi gelmez. Hedefin, eşikleri ve bitirdiğin görevler kalır.')}</p><div class="row"><button class="pri" data-a="pkaldirevet">${tx('Programı kaldır')}</button><button data-a="close">${tx('Vazgeç')}</button></div></div>`),
   pkaldirevet: () => { const g = G(U.goal); delete g.program; bugun().tasks = bugun().tasks.filter(t => !(t.prog && t.g === g.id && !t.done)); save(); $('#dlg').close(); },
   close: () => $('#dlg').close(), say: v => soyle(v), pick: v => sec(+v),
-  kapat: async v => {
-    try { U.durum = await api('durum'); } catch { } const u = U.durum, tk = n => n >= 1000 ? Math.round(n / 1000) + (DIL === 'en' ? 'k' : ' bin') : n, tema = temaSecili();
-    U.atab = typeof v === 'string' && v ? v : 'genel'; const sek = k => U.atab === k ? '' : ' hidden';
-    pencere(`<div class="ayarlar"><div class="row sb"><h2>${tx('Ayarlar')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><div class="row chips ayt">${[['genel', 'Genel'], ['telefon', 'Telefon'], ['veri', 'Yedek'], ['uyg', 'Uygulama']].map(([k, x]) => `<button type="button" data-a="atab" data-v="${k}" aria-pressed="${U.atab === k}">${tx(x)}</button>`).join('')}</div><form id="ayarf" class="stack ayp" data-p="genel"${sek('genel')}><div class="iki2"><div><label for="adil">${tx('Dil')}</label><select id="adil"><option value="tr"${DIL === 'tr' ? ' selected' : ''}>Türkçe</option><option value="en"${DIL === 'en' ? ' selected' : ''}>English</option></select></div><div><label>${tx('Görünüm')}</label><div class="row chips seg">${[['sistem', 'Bilgisayara göre'], ['acik', 'Açık'], ['koyu', 'Koyu']].map(([k, x]) => `<button type="button" data-a="temasec" data-v="${k}" aria-pressed="${tema === k}">${tx(x)}</button>`).join('')}</div></div><div><label for="as">${tx('Günlük kontrol saati')}</label><input id="as" type="time" value="${esc(u.saat)}" required></div><div><label for="aaks">${tx('Akşam hatırlatma saati')}</label><input id="aaks" type="time" value="${esc(u.aksam || '20:00')}" required></div><div><label for="al">${tx('Claude için günlük istek sınırı')}</label><input id="al" type="number" min="1" max="500" value="${u.sinir}" required></div><label class="cb" style="align-self:end"><input type="checkbox" id="abil" ${u.bildirim !== false ? 'checked' : ''}> ${tx('Bildirimleri göster')}</label></div>${u.claude === false ? `<p class="small soft">${tx('Claude Code bu bilgisayarda bulunamadı. Uygulama yapay zekasız çalışıyor: günlük planı kendisi hazırlıyor. Claude Code kurulursa planlama sohbetleri de açılır.')}</p>` : `${mad('Haberler ve posta günde bir kez bu saatte alınır.', 'Bilgisayar kapalıysa uygulama açılınca alınır.', 'Claude yalnız sen bir düğmeye basınca çalışır ve kullanım hakkından harcar.')}<p class="small">${tx('Claude bugün {0} istek, {1} token kullandı. Son yedi günde {2} istek, {3} token.', u.bugun.n, tk(u.bugun.token), u.hafta.n, tk(u.hafta.token))}</p>`}<div class="row"><button class="pri">${tx('Kaydet')}</button></div></form><div class="ayp" data-p="telefon"${sek('telefon')}>${telefonBolum(u)}</div><div class="ayp stack" data-p="veri"${sek('veri')}>${yedekBolum(u)}${u.notlar ? `<p class="small soft">${tx('Hedef notların ve ilerlemen ayrıca şurada: {0}', esc(u.notlar))}</p>` : ''}</div><div class="ayp stack" data-p="uyg"${sek('uyg')}>${surumBolum(u)}<div class="stack"><h3>${tx('Tanıtım turu')}</h3><p class="small soft">${tx('Uygulamanın bütün bölümlerini adım adım gösterir.')}</p><div><button data-a="turac">${tx('Turu yeniden göster')}</button></div></div><div class="stack"><h3>${tx('Bilgisayara kurulum')}</h3>${kurulum ? `<p class="small soft">${tx('Kendi simgesiyle görev çubuğunda durması için uygulamayı bilgisayara kur.')}</p><div><button data-a="kur">${tx('Bilgisayara kur')}</button></div>` : u.pwa ? `<p class="small">${tx('Uygulama bilgisayarına kurulu ✓')}</p><p class="small soft">${tx('Görev çubuğuna sabitlemek için uygulama açıkken görev çubuğundaki simgesine sağ tıklayıp Görev çubuğuna sabitle de. Eskiden sabitlediğin Edge simgesini kaldırabilirsin.')}</p>` : matchMedia('(display-mode: standalone)').matches ? `<p class="small">${tx('Uygulama bilgisayarına kurulu ✓')}</p>` : `<p class="small soft">${tx('Kur düğmesi görünmüyorsa: Edge adres çubuğunun sağındaki Uygulamayı yükle simgesine bas. Uygulama zaten kuruluysa edge://apps sayfasından açabilir, Başlat menüsüne sabitleyebilirsin.')}</p>`}</div><div class="stack"><h3>${tx('Kapatma')}</h3><p class="small soft">${tx('Pencereyi kapatınca uygulama arka planda kalır ve kontrollerini sürdürür. Tamamen kapatırsan masaüstündeki Hedef Adaları kısayoluyla yeniden açarsın.')}</p><div><button data-a="kapatevet">${tx('Uygulamayı tamamen kapat')}</button></div></div></div></div>`, 'genis');
+  // b varsa dişliye basıldı: açıksa kapanır. v bir bölüm adıysa o bölüm açık gelir.
+  ayarlar: async (v, b) => {
+    const w = $('#ayar'); if (b && !w.hidden) return ayarKapa();
+    try { U.durum = await api('durum'); } catch { } if (v) U.ac.add('ay-' + v);
+    const u = U.durum, y = yeniSurum(), yerel = u.yerel !== false, tk = n => n >= 1000 ? Math.round(n / 1000) + (DIL === 'en' ? 'k' : ' bin') : n, kay = w.scrollTop;
+    const satir = (ad, ic, id) => `<div class="y-satir">${id ? `<label for="${id}">${tx(ad)}</label>` : `<span>${tx(ad)}</span>`}${ic}</div>`;
+    w.innerHTML = `<div class="y-satir"><h2>${tx('Ayarlar')}</h2><button type="button" class="y-ik" data-a="ayarkapa" aria-label="${tx('Kapat')}" title="${tx('Kapat')}">${ikon('Kapat')}</button></div>
+    ${y ? `<div id="guncs"><div class="y-satir"><span>${tx('Yeni sürüm: {0}', esc(y.surum))}</span>${y.kur ? `<button type="button" class="y-dug y-gunc" data-a="gunckur" data-v="${esc(y.surum)}">${tx('Kur')}</button>` : y.indir ? `<button type="button" class="y-dug y-gunc" data-a="guncac">${tx('İndir')}</button>` : ''}</div>${y.notlar ? `<p class="small soft">${esc(y.notlar)}</p>` : ''}</div>` : ''}
+    ${satir('Dil', `<span class="y-secim" role="group" aria-label="${tx('Dil')}">${[['en', 'English'], ['tr', 'Türkçe']].map(([k, x]) => `<button type="button" lang="${k}" data-a="dilsec" data-v="${k}" aria-pressed="${DIL === k}">${x}</button>`).join('')}</span>`)}
+    <form id="ayarf">${satir('Bildirimler', `<button type="button" class="y-anahtar" role="switch" data-a="bildsec" aria-checked="${u.bildirim !== false}" aria-label="${tx('Bildirimler')}"></button>`)}
+    ${satir('Haber ve posta saati', `<input id="as" type="time" value="${esc(u.saat)}" required>`, 'as')}${satir('Akşam hatırlatması', `<input id="aaks" type="time" value="${esc(u.aksam || '20:00')}" required>`, 'aaks')}
+    ${u.claude === false ? '' : satir('Claude günlük istek sınırı', `<input id="al" type="number" min="1" max="500" value="${u.sinir}" required>`, 'al')}</form>
+    <p class="small soft">${u.claude === false ? tx('Claude Code bu bilgisayarda bulunamadı. Uygulama yapay zekasız çalışıyor: günlük planı kendisi hazırlıyor. Claude Code kurulursa planlama sohbetleri de açılır.') : tx('Claude bugün {0} istek, {1} token kullandı. Son yedi günde {2} istek, {3} token.', u.bugun.n, tk(u.bugun.token), u.hafta.n, tk(u.hafta.token))}</p>
+    ${kat('ay-telefon', tx('Telefon'), '', telefonBolum(u))}${kat('ay-veri', tx('Yedek'), '', yedekBolum(u) + (u.notlar ? `<p class="small soft">${tx('Hedef notların ve ilerlemen ayrıca şurada: {0}', esc(u.notlar))}</p>` : ''))}
+    ${kat('ay-uyg', tx('Uygulama'), esc(u.surum || ''), `<div class="row">${yerel ? `<button type="button" data-a="guncbak">${tx('Güncellemeleri denetle')}</button>` : ''}<button type="button" data-a="turac">${tx('Turu yeniden göster')}</button></div>${yerel ? `<p class="small soft">${tx('Pencereyi kapatınca uygulama arka planda kalır ve kontrollerini sürdürür.')}</p><div><button type="button" class="tehlike" data-a="kapatevet">${tx('Uygulamayı tamamen kapat')}</button></div>` : ''}`)}`;
+    w.hidden = false; w.scrollTop = kay; $('#ayarlar').setAttribute('aria-expanded', 'true');
   },
-  kur: async () => { const k = kurulum; kurulum = null; $('#dlg').close(); await k?.prompt(); },
+  ayarkapa: () => { ayarKapa(); $('#ayarlar').focus(); },
+  dilsec: v => { if (v !== DIL) ayarYolla({ dil: v }); }, bildsec: (_, b) => { const a = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', a); ayarYolla({ bildirim: a }); },
   kapatevet: async () => { await kaydet(); if (bekliyor) return toast('Önce kayıt sorununu çözelim'); await api('kapat', { body: {} }).catch(() => {}); document.body.innerHTML = '<p style="padding:40px">' + tx('Uygulama kapandı. Bu pencereyi kapatabilirsin.') + '</p>'; }
 };
-let kurulum = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurulum = e; }); addEventListener('appinstalled', () => { kurulum = null; toast('Kuruldu. Artık görev çubuğuna sabitleyebilirsin.'); });
+const ayarKapa = () => { $('#ayar').hidden = true; $('#ayarlar').setAttribute('aria-expanded', 'false'); };
+// Ayarlar değiştikçe kendiliğinden kaydedilir. Dil değişince sayfa yenilenir, panel açık kalır.
+async function ayarYolla(ek) {
+  const u = U.durum; if (!$('#ayarf').reportValidity()) return;
+  try { Object.assign(u, await api('ayar', { body: { saat: $('#as').value, sinir: +($('#al')?.value || u.sinir), dil: DIL, bildirim: u.bildirim !== false, aksam: $('#aaks').value, ...ek } })); if (ek?.dil) { await kaydet(); sessionStorage.setItem('ayar', '1'); return location.reload(); } }
+  catch (e) { toast(e.message); }
+}
+document.addEventListener('click', e => { if (!$('#ayar').hidden && !e.composedPath().some(x => ['ayar', 'ayarlar', 'gunc', 'dlg', 'toast'].includes(x.id))) ayarKapa(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ayar').hidden && !$('#dlg').open) A.ayarkapa(); });
 async function haberAl(yenile) { try { U.haber = await api('haber' + (yenile ? '/yenile' : ''), yenile ? { body: {} } : {}); } catch (e) { if (yenile) toast(e.message); } }
 async function sabahKontrol() { const n = await sabahBak(); if (n > 0) { if (!mesgul() && U.scr === 'bugun') draw(); toast('Günlüğünden birkaç önerim var, Bugün sayfasına bak'); } }
 const sayfa = () => D.journal[U.jday || U.today] ??= { note: '', q: ['', '', ''], photos: [] };
@@ -732,9 +760,9 @@ const F = {
   ynotf: () => { const x = $('#ynt').value.trim(), g = G($('#yng').value); if (!x) return; ((g || D).notlar ??= []).push({ id: uid(), d: U.today, x }); if (U.notTaslak) delete U.notTaslak['']; save(); draw(); toast('Not kaydedildi'); },
   hnotf: f => { const g = G(f.dataset.g), x = $('#ntx').value.trim(); if (!g || !x) return; (g.notlar ??= []).push({ id: uid(), d: U.today, x }); if (U.notTaslak) delete U.notTaslak[g.id]; save(); draw(); },
   konuf: () => { const x = $('#kn').value.trim(); if (x && !D.topics.includes(x)) D.topics.push(x); save(); draw(); $('#kn').focus(); kaydet().then(() => haberAl(true)).then(() => { if (U.scr === 'haber') { const y = $('#kn')?.value; draw(); $('#kn').value = y || ''; $('#kn').focus({ preventScroll: true }); } }); },
-  ayarf: async () => { const dil = $('#adil').value; try { Object.assign(U.durum, await api('ayar', { body: { saat: $('#as').value, sinir: +$('#al').value, dil, bildirim: $('#abil').checked, aksam: $('#aaks').value } })); if (dil !== DIL) { await kaydet(); return location.reload(); } $('#dlg').close(); draw(); toast('Ayarlar kaydedildi'); } catch (e) { toast(e.message); } },
-  bulutf: async f => { const b = f.querySelector('button'), h = $('#bue'); b.disabled = true; h.hidden = true; try { await kaydet(); await api('bulut', { body: { adres: $('#bua').value, anahtar: $('#bus').value } }); await yukle(); draw(); A.kapat('telefon'); toast(tx('Buluta bağlandı')); } catch (e) { h.textContent = e.message; h.hidden = false; b.disabled = false; } },
-  hesf: async f => { const b = f.querySelector('button'), h = $('#hese'); b.disabled = true; b.textContent = 'Deneniyor…'; h.hidden = true; try { P = await api('posta/hesap', { body: { kullanici: $('#hk').value, sifre: $('#hs').value } }); draw(); toast(P.rapor ? 'Gmail bağlandı, raporun geldi' : 'Gmail bağlandı. Henüz rapor bulunamadı.'); } catch (e) { h.textContent = e.message; h.hidden = false; b.disabled = false; b.textContent = 'Bağla'; } },
+  ayarf: () => ayarYolla(),
+  bulutf: async f => { const b = f.querySelector('button'), h = $('#bue'); b.disabled = true; h.hidden = true; try { await kaydet(); await api('bulut', { body: { adres: $('#bua').value, anahtar: $('#bus').value } }); await yukle(); draw(); A.ayarlar('telefon'); toast(tx('Buluta bağlandı')); } catch (e) { h.textContent = e.message; h.hidden = false; b.disabled = false; } },
+  hesf: async f => { const b = f.querySelector('button'), h = $('#hese'); b.disabled = true; b.textContent = tx('Deneniyor…'); h.hidden = true; try { P = await api('posta/hesap', { body: { kullanici: $('#hk').value, sifre: $('#hs').value } }); draw(); toast(P.rapor ? 'Gmail bağlandı, raporun geldi' : 'Gmail bağlandı. Henüz rapor bulunamadı.'); } catch (e) { h.textContent = e.message; h.hidden = false; b.disabled = false; b.textContent = tx('Bağla'); } },
   yapf: async () => { try { P = await api('posta/yapistir', { body: { metin: $('#yap').value } }); draw(); } catch (e) { $('#yape').textContent = e.message; $('#yape').hidden = false; } }
 };
 document.addEventListener('submit', e => { e.preventDefault(); U.pop = null; U.gain = ''; F[e.target.id]?.(e.target); });
@@ -765,7 +793,7 @@ async function fotoYukle(f) {
   return (await api('foto', { method: 'POST', headers: { 'Content-Type': b.type }, body: b })).ad;
 }
 document.addEventListener('change', async e => {
-  if (e.target.id === 'atema') return temaSec(e.target.value);
+  if (e.target.closest('#ayarf')) return ayarYolla();
   if (e.target.id === 'ptek') { const k = $('.tgun'); if (k) k.hidden = e.target.value !== 'gunler'; return; }
   if (e.target.id === 'gfoto') { const t = T(e.target.dataset.id); if (!t) return; for (const f of e.target.files) try { gNotlar(t).push({ id: uid(), d: U.today, x: '', foto: await fotoYukle(f) }); } catch (x) { toast(x.message); } gNotEsle(t); if (t.done) notAktar(t); save(); return gBilgiYenile(t); }
   if (e.target.id !== 'ph') return; const s = sayfa();
@@ -773,8 +801,6 @@ document.addEventListener('change', async e => {
   save(); draw();
 });
 Object.assign(V, EK.V); Object.assign(A, EK.A); Object.assign(F, EK.F); EK.sessiz.forEach(x => SESSIZ.add(x));
-A.atab = v => { U.atab = v; document.querySelectorAll('.ayp').forEach(e => e.hidden = e.dataset.p !== v); document.querySelectorAll('[data-a=atab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
-A.temasec = v => { temaSec(v); document.querySelectorAll('[data-a=temasec]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
 A.jtamam = async () => { document.activeElement?.blur(); await kaydet(); U.jkayit = U.jday || U.today; draw(); const y = $('#jyeni'); if (y) { y.scrollIntoView({ behavior: 'smooth', block: 'center' }); } toast(bekliyor ? 'Kaydedilemedi, birazdan yeniden denenecek' : 'Günlüğün kaydedildi, önceki sayfalara eklendi'); };
 ['atab', 'temasec', 'jtamam'].forEach(x => SESSIZ.add(x));
 A.htab = v => { U.htab = v; document.querySelectorAll('.hp').forEach(e => e.hidden = e.dataset.p !== v); document.querySelectorAll('[data-a=htab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === v); b.setAttribute('aria-selected', b.dataset.v === v); }); };
@@ -794,7 +820,6 @@ A.nfil = v => { U.nf = v || ''; $('#nliste').scrollTop = 0; };
 A.gorevac = v => { const t = T(v); if (gorevAda(t)) A.hpop(t.g); else A.gbilgi(v); }; SESSIZ.add('gorevac');
 A.hazirekle = v => { const [id, i] = v.split('|'), g = G(U.goal), x = g.ms.find(m => m.id === id).tasks[+i], d = bugun(); if (d.tasks.some(t => t.g === g.id && t.t === x.t && !t.done)) return toast('Bu zaten bugünün planında'); d.tasks.push({ id: uid(), sabit: true, g: g.id, t: x.t, min: x.min, why: 'Sen ekledin', eklendi: saatSimdi() }); d.ok = true; save(); };
 A.gorevekle = () => { pencere(`<form id="addf" class="stack"><div class="row sb"><h2>${tx('Görev ekle')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><div><label for="addt">${tx('Görev')}</label><textarea id="addt" class="uz" rows="1" maxlength="140" required>${esc(U.add.t)}</textarea></div><div class="iki2"><div><label for="addw">${tx('Ada')}</label>${nereye('addw', U.add.w)}</div><div><label for="addm">${tx('Dakika')}</label><input id="addm" type="number" min="5" max="600" value="${U.add.min}" required></div></div><div><button class="pri">${tx('Ekle')}</button></div></form>`, 'kucuk'); $('#addt').focus(); }; SESSIZ.add('gorevekle');
-A.diger = () => { pencere(`<div class="stack"><div class="row sb"><h2>${tx('Diğer')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div><div class="stack digl">${DIGER.filter(k => k !== 'posta' || U.durum.posta).map(k => `<button data-a="scr" data-v="${k}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${NAV[k][1]}</svg>${NAV[k][0]}</button>`).join('')}<button data-a="kapat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${AYAR_SVG}</svg>${tx('Ayarlar')}</button></div></div>`, 'kucuk'); }; SESSIZ.add('diger');
 A.jsil = v => { const [tur, k] = v.split('|'); pencere(`<div class="stack"><h2>${tx(tur === 'n' ? 'Bu eşik notu silinsin mi?' : 'Bu günlük sayfası silinsin mi?')}</h2><p class="soft">${tx(tur === 'n' ? 'Not listeden kaldırılır.' : 'Sayfadaki yazılar ve sorulara verdiğin cevaplar kaldırılır. Eklediğin fotoğraf dosyaları silinmez, foto klasöründe kalır.')}</p><div class="row"><button class="pri" data-a="jsilevet" data-v="${esc(v)}">${tx('Sil')}</button><button data-a="close">${tx('Vazgeç')}</button></div></div>`); };
 A.jsilevet = v => { const [tur, k] = v.split('|'); if (tur === 'n') D.notes = D.notes.filter(n => n.id !== k); else delete D.journal[k]; $('#dlg').close(); save(); toast('Silindi'); };
 ['htab'].forEach(x => SESSIZ.add(x));
@@ -829,14 +854,14 @@ A.dikte = (v, b) => {
 SESSIZ.add('dikte');
 A.gnotsil = v => { const [id, nid] = v.split('|'), t = T(id); if (!t) return; t.notlar = gNotlar(t).filter(n => n.id !== nid); gNotEsle(t); save(); gBilgiYenile(t); };
 SESSIZ.add('gnotsil');
-const mesgul = () => $('#dlg').open || !!$('.tasin') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+const mesgul = () => $('#dlg').open || !!$('.tasin') || !$('#ayar').hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 function gunDegisti(zorla) { const g = iso(new Date()); if (g !== U.today && (zorla || !mesgul())) { U.today = g; U.hafta = 0; U.pop = null; U.edit = null; U.jday = null; if ($('#dlg').open) $('#dlg').close(); gunuHazirla(); draw(); } }
 setInterval(() => { gunDegisti(false); if (!document.hidden) tazele(); }, 20000);
 addEventListener('focus', () => { gunDegisti(true); tazele(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { gunDegisti(true); tazele(); } });
 setInterval(async () => { try { const e = P.rapor?.id; const z = U.haber?.zaman; P = await api('posta'); await haberAl(); U.durum = await api('durum'); if (U.durum.surum !== (U.surum0 ??= U.durum.surum) && !mesgul() && !bekliyor && !U.kartduz) return location.reload(); if ((P.rapor?.id !== e || U.haber?.zaman !== z) && !mesgul()) draw(); } catch { } }, 120000);
 
 (async () => {
-  try { await yukle(); [P, U.durum] = await Promise.all([api('posta'), api('durum'), haberAl()]); U.surum0 = U.durum.surum; draw(); zCiz(); guncellemeOto(); setTimeout(async () => { try { P = await api('posta'); if (!mesgul() && ['bugun', 'posta'].includes(U.scr)) draw(); } catch { } }, 8000); }
+  try { await yukle(); [P, U.durum] = await Promise.all([api('posta'), api('durum'), haberAl()]); U.surum0 = U.durum.surum; draw(); zCiz(); guncellemeOto(); if (sessionStorage.getItem('ayar')) { sessionStorage.removeItem('ayar'); A.ayarlar(); } setTimeout(async () => { try { P = await api('posta'); if (!mesgul() && ['bugun', 'posta'].includes(U.scr)) draw(); } catch { } }, 8000); }
   catch (e) { $('#hata').textContent = e.message; $('#hata').hidden = false; }
 })();
 
@@ -885,24 +910,23 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 /* ---------- 1.3.15: ilk kurulum tanıtım turu ---------- */
 const TUR = [
   { b: 'Hedef Adaları’na hoş geldin', x: ['Her hedefin bir ada.', 'Görevlerini bitirdikçe adaların büyür.'] },
-  { s: '.trees', b: 'Adaların', x: ['Adaya bas: görev ekle, değiştir, bitir.', 'Notların, programın ve Claude da orada.', 'Üstündeki yıldızlar bugünkü görevlerin.', 'Alanın kenarını sürükleyerek büyüt ya da küçült.'] },
+  { s: '.trees', b: 'Adaların', x: ['Adaya bas: görev ekle, değiştir, bitir.', 'Notların, programın ve Claude da orada.', 'Üstündeki noktalar bugünkü görevlerin.', 'Alanın kenarını sürükleyerek büyüt ya da küçült.'] },
   { s: '.eklep', b: 'Ekle', x: ['Görev, yeni ada ya da günün planı: hepsi burada.', 'Adaların olduğu yere sağ tıklayınca da aynı menü açılır.', 'Claude yalnız sen bir düğmeye bastığında çalışır.'] },
   { s: '.pillb', b: 'Hedefler', x: ['Bütün hedeflerini görmek ya da yenisini eklemek için buraya bas.'] },
   { s: '#planb', b: 'Bugün', x: ['Yuvarlağa basınca görev biter, tutup sürükleyince sırası değişir.', 'Göreve basınca adası açılır; orada değiştirirsin.', 'Yanlışlıkla çıkardığını “Geri al” ile geri getirirsin.'] },
   { s: '.seripill', b: 'Serin', x: ['Üst üste görev bitirdiğin gün sayısı.', 'Basınca Özet açılır.'] },
   { s: '.cal', b: 'Haftalık takvim', x: ['Artı ile güne plan eklersin, istersen tekrarlanır.', 'Bir planı bugünün listesine ya da adalara sürükleyerek bugüne alırsın.'] },
   { s: '.hizlib', b: 'Hızlı erişim', x: ['Sağda hangi kartların duracağını sen seçersin.', 'Başlığa basınca kart küçülür, sürükleyince yeri değişir.', 'Geniş ekranda adaları üste ya da yana alabilirsin.'] },
-  { s: '#nav', b: 'Diğer ekranlar', x: ['Notlar: bütün hedeflerin notları, hedefsiz notlar ve günlüğün.', 'Takvim, Özet, Haberler ve Ayarlar da burada.', 'Yazı yazabildiğin yerlerde mikrofonla da yazabilirsin.'] },
-  { kur: 1, b: 'Uygulamayı bilgisayarına kur', x: ['Edge ya da Chrome’da adres çubuğunun sağındaki “Uygulamayı yükle” simgesine bas.', 'Telefondan açmak için Ayarlar’daki Telefon sekmesine bak.'] },
-  { b: 'Hazırsın', x: ['Bu turu Ayarlar’daki Uygulama sekmesinden yeniden açabilirsin.'] }
+  { s: '#menu', b: 'Diğer ekranlar', x: ['Notlar: bütün hedeflerin notları, hedefsiz notlar ve günlüğün.', 'Takvim, Özet ve Haberler de burada.', 'Yazı yazabildiğin yerlerde mikrofonla da yazabilirsin.'] },
+  { s: '#ayarlar', b: 'Ayarlar', x: ['Dil, hatırlatmalar, yedek ve telefon burada.', 'Yeni sürüm çıkınca yanında Güncelle düğmesi belirir.'] },
+  { b: 'Hazırsın', x: ['Bu turu Ayarlar’dan yeniden açabilirsin.'] }
 ];
 let TURI = -1;
 function turHedef() { const a = TUR[TURI]; if (!a?.s) return null; const e = document.querySelector(a.s); return e && e.getClientRects().length ? e : null; }
 function turCiz() {
   const a = TUR[TURI], e = turHedef(); let k = $('#turk'), v = $('#turv');
   if (!k) { document.body.insertAdjacentHTML('beforeend', '<div id="turo"></div><div id="turv"></div><div id="turk" role="dialog" aria-modal="true" aria-labelledby="turb"></div>'); k = $('#turk'); v = $('#turv'); }
-  const kurulu = matchMedia('(display-mode: standalone)').matches || U.durum?.pwa;
-  k.innerHTML = `<div class="row sb turu"><span class="small soft">${TURI + 1} / ${TUR.length}</span><button type="button" class="ic kapatx" data-tur="bitir" aria-label="${tx('Turu kapat')}">${İ('kapat')}</button></div><h2 id="turb">${tx(a.b)}</h2>${mad(...a.x)}${a.kur ? (kurulu ? `<p class="small">${tx('Uygulama bilgisayarına kurulu ✓')}</p>` : kurulum ? `<div><button class="lite" data-tur="kur">${İ('ev')}${tx('Şimdi kur')}</button></div>` : '') : ''}<div class="row turd"><span class="turnokta">${TUR.map((_, i) => `<i class="${i === TURI ? 'on' : ''}"></i>`).join('')}</span><span class="row">${TURI ? `<button type="button" data-tur="geri">${tx('Geri')}</button>` : `<button type="button" data-tur="bitir">${tx('Atla')}</button>`}<button type="button" class="pri" data-tur="ileri">${tx(TURI === TUR.length - 1 ? 'Başla' : 'İleri')}</button></span></div>`;
+  k.innerHTML = `<div class="row sb turu"><span class="small soft">${TURI + 1} / ${TUR.length}</span><button type="button" class="ic kapatx" data-tur="bitir" aria-label="${tx('Turu kapat')}">${İ('kapat')}</button></div><h2 id="turb">${tx(a.b)}</h2>${mad(...a.x)}<div class="row turd"><span class="turnokta">${TUR.map((_, i) => `<i class="${i === TURI ? 'on' : ''}"></i>`).join('')}</span><span class="row">${TURI ? `<button type="button" data-tur="geri">${tx('Geri')}</button>` : `<button type="button" data-tur="bitir">${tx('Atla')}</button>`}<button type="button" class="pri" data-tur="ileri">${tx(TURI === TUR.length - 1 ? 'Başla' : 'İleri')}</button></span></div>`;
   const yerlestir = () => {
     if (!e) { v.style.cssText = 'left:50%;top:50%;width:0;height:0'; k.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)'; return; }
     const r = e.getBoundingClientRect(), p = 8, kw = Math.min(380, innerWidth - 24);
@@ -917,14 +941,13 @@ function turCiz() {
   yerlestir(); k.querySelector('[data-tur="ileri"]').focus({ preventScroll: true });
 }
 function turGit(n) { TURI = n; while (TURI > 0 && TURI < TUR.length && TUR[TURI].s && !turHedef()) TURI += n > TURI ? 1 : 1; if (TURI >= TUR.length) return turBitir(); turCiz(); }
-function turBaslat() { if ($('#dlg').open) $('#dlg').close(); if (U.scr !== 'bugun') { U.scr = 'bugun'; draw(); } scrollTo(0, 0); TURI = 0; turCiz(); }
+function turBaslat() { if ($('#dlg').open) $('#dlg').close(); ayarKapa(); if (U.scr !== 'bugun') { U.scr = 'bugun'; draw(); } yukari(); TURI = 0; turCiz(); }
 function turBitir() { TURI = -1; ['#turo', '#turv', '#turk'].forEach(s => $(s)?.remove()); if (D && !D.turBitti) { D.turBitti = true; save(); } }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tur]'); if (!b) return; const t = b.dataset.tur;
   if (t === 'ileri') { let n = TURI + 1; while (n < TUR.length && TUR[n].s && !document.querySelector(TUR[n].s)?.getClientRects().length) n++; n >= TUR.length ? turBitir() : (TURI = n, turCiz()); }
   else if (t === 'geri') { let n = TURI - 1; while (n > 0 && TUR[n].s && !document.querySelector(TUR[n].s)?.getClientRects().length) n--; TURI = Math.max(0, n); turCiz(); }
   else if (t === 'bitir') turBitir();
-  else if (t === 'kur') { const k = kurulum; kurulum = null; k?.prompt(); turCiz(); }
 });
 document.addEventListener('keydown', e => { if (TURI < 0) return; if (e.key === 'Escape') { e.preventDefault(); turBitir(); } else if (e.key === 'ArrowRight') $('#turk [data-tur="ileri"]')?.click(); else if (e.key === 'ArrowLeft') $('#turk [data-tur="geri"]')?.click(); });
 addEventListener('resize', () => { if (TURI >= 0) turCiz(); });
@@ -1012,8 +1035,8 @@ const oncDugme = t => { const o = t.onc || 0, et = tx('Öncelik: {0}', tx(ONC[o]
 A.oncsec = v => { const i = v.lastIndexOf('|'), t = T(v.slice(0, i)), s = +v.slice(i + 1); if (!t) return; if (s) t.onc = s; else delete t.onc; const d = bugun(); if (s && d.elle) { d.tasks = d.tasks.filter(x => x !== t); if (s > 0) d.tasks.unshift(t); else d.tasks.push(t); } save(); };
 for (const k of ['check', 'doedit', 'noedit', 'oncsec']) { const f = A[k]; A[k] = (...x) => { f(...x); const id = acikGorev(); if (id) gBilgiYenile(T(id)); }; }
 const surumSay = x => String(x || '').split('.').map(n => +n || 0);
-function yeniSurumVar() { const y = localStorage.getItem('hedef-yeni'); if (!y || U.durum.yerel === false) return false; const a = surumSay(y), b = surumSay(U.durum.surum); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }
-A.yenisurum = async () => { await A.kapat('uyg'); setTimeout(() => document.querySelector('#dlg [data-a=guncbak]')?.click(), 150); }; SESSIZ.add('yenisurum');
+function yeniSurum() { let y; try { y = JSON.parse(localStorage.getItem('hedef-yeni')); } catch { } if (!y?.surum || U.durum.yerel === false) return null; const a = surumSay(y.surum), b = surumSay(U.durum.surum); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0) ? y : null; return null; }
+A.yenisurum = () => A.ayarlar(); SESSIZ.add('yenisurum');
 
 /* ---------- 1.4.0: hızlı erişim ---------- */
 const HIZLI = [['bugun', 'Bugünün görevleri'], ['alis', 'Alışveriş listesi'], ['takvim', 'Haftalık takvim'], ['posta', 'Sabah postası'], ['haber', 'Öne çıkan haberler'], ['ozet', 'Bu haftanın özeti'], ['gunluk', 'Bugünün günlüğü'], ['notlar', 'Son notlar']];
@@ -1023,7 +1046,7 @@ const hizliListe = () => { const L = D.hizli ? D.hizliB ? D.hizli : ['bugun', ..
 const HIZLI_KART = {
   bugun: bugunKart, takvim, haber: oneCikan,
   alis: () => { const L = D.alisveris || []; return `<section class="card stack"><h2>${tx('Alışveriş listesi')}${L.length ? ` <span class="small soft">${L.length}</span>` : ''}</h2><form id="alisf" class="row hznf"><input id="alx" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="${tx('Süt, ekmek, yumurta')}" aria-label="${tx('Alınacak şey')}" value="${esc(U.alisTaslak)}" required><button>${tx('Ekle')}</button></form>${L.length ? `<div class="alisl kay" id="alisl">${[...L].reverse().map(x => `<button type="button" data-a="alissil" data-v="${esc(x.id)}" aria-label="${esc(x.t)}: ${tx('alındı, listeden çıkar')}"><i aria-hidden="true"></i><span>${esc(x.t)}</span></button>`).join('')}</div>` : `<p class="soft">${tx('Liste boş.')}</p>`}</section>`; },
-  posta: () => { const cevap = mailSay(P.rapor?.bolum.filter(b => aciliyet(b) < 2) || []); return `<section class="card mail">${squig}<h2>${tx('Sabah postası')}</h2><p>${P.rapor ? cevap ? tx('{0} konu senden işlem bekliyor.', cevap) : tx('Acil bir şey yok.') : P.bagli ? tx('Henüz rapor gelmedi.') : tx('Gmail henüz bağlı değil.')}</p><button data-a="scr" data-v="posta">${P.rapor || P.bagli ? tx('Raporu oku') : tx('Bağla')}</button></section>`; },
+  posta: () => { const cevap = mailSay(P.rapor?.bolum.filter(b => aciliyet(b) < 2) || []); return `<section class="card mail"><h2>${tx('Sabah postası')}</h2><p>${P.rapor ? cevap ? tx('{0} konu senden işlem bekliyor.', cevap) : tx('Acil bir şey yok.') : P.bagli ? tx('Henüz rapor gelmedi.') : tx('Gmail henüz bağlı değil.')}</p><button data-a="scr" data-v="posta">${P.rapor || P.bagli ? tx('Raporu oku') : tx('Bağla')}</button></section>`; },
   ozet: () => { const H = haftaVeri(haftaBasi(U.today)), en = Object.entries(H.hd).sort((x, y) => y[1] - x[1])[0]; return `<section class="card stack"><h2>${tx('Haftanın özeti')}</h2><p class="soft">${H.n ? tx('{0} görev bitirdin, {1} çalıştın.', H.n, kisaSure(H.dk)) + (en ? ' ' + tx('En çok: {0}.', esc(G(en[0])?.name || tx('Günlük|ada'))) : '') : tx('Bu hafta henüz görev bitirmedin.')}</p><div><button data-a="scr" data-v="ozet">${tx('Özeti aç')}</button></div></section>`; },
   gunluk: () => { const j = D.journal[U.today], y = j ? gunlukYazi(j) : ''; return `<section class="card stack"><h2>${tx('Bugünün günlüğü')}</h2><p class="soft">${y ? esc(y.replace(/\s+/g, ' ').slice(0, 140)) + (y.length > 140 ? '…' : '') : tx('Bugün henüz yazmadın.')}</p><div><button data-a="scr" data-v="gunluk">${y ? tx('Günlüğü aç') : tx('Günlüğe yaz')}</button></div></section>`; },
   notlar: () => { const T = tumNotlar(), h = !!D.notHepsi, N = h ? T : T.slice(0, 3); return `<section class="card stack"><div class="row sb"><h2>${tx('Son notlar')}</h2>${T.length > 3 ? `<button class="lite" data-a="nothepsi" aria-expanded="${h}">${h ? tx('Son 3') : tx('Tümü ({0})', T.length)}</button>` : ''}</div><form id="hznf" class="row hznf"><textarea id="hzn" class="uz" rows="1" maxlength="5000" placeholder="${tx('Hızlı not yaz')}" aria-label="${tx('Hızlı not yaz')}" required>${esc(U.notTaslak?.hizli || '')}</textarea><button>${tx('Ekle')}</button></form>${N.length ? `<div class="hnotl${h ? ' hepsi kay' : ''}" id="hnotl">${N.map(({ g, n }) => `<div class="hnots"><button type="button" class="hnotk" data-a="notac" data-v="${esc(g?.id || '')}|${esc(n.id)}"><b>${esc(g?.name || tx('Hedefsiz'))}</b><span>${n.x ? esc(h ? n.x : n.x.replace(/\s+/g, ' ').slice(0, 90)) : tx('Fotoğraf')}</span></button><button type="button" class="ic" data-a="notsil" data-v="${esc(g?.id || '')}|${esc(n.id)}" title="${tx('Notu sil')}" aria-label="${tx('Notu sil')}">${İ('kapat')}</button></div>`).join('')}</div>` : `<p class="soft">${tx('Henüz not yok.')}</p>`}</section>`; }
@@ -1078,7 +1101,7 @@ const kartGit = () => {
   const K = [...w.querySelectorAll('.hzk:not(.tasin)')], on = K.map(k => k.getBoundingClientRect()); c.insertBefore(b, sonra);
   if (!matchMedia('(prefers-reduced-motion:reduce)').matches) K.forEach((k, i) => { const q = k.getBoundingClientRect(), dx = on[i].left - q.left, dy = on[i].top - q.top; if (dx || dy) k.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); });
 };
-const kartKay = () => { const y = KT?.y, v = y < 70 ? -12 : y > innerHeight - 70 ? 12 : 0; if (v) { scrollBy(0, v); kartGit(); } };
+const kartKay = () => { const y = KT?.y, v = y < 110 ? -12 : y > innerHeight - 70 ? 12 : 0; if (v) { kaydir(v); kartGit(); } };
 const kartBirak = e => {
   if (!KT || (e.pointerId !== undefined && e.pointerId !== KT.id)) return; const { h, b, t } = KT; clearTimeout(KT.bekle); clearInterval(t); KT = null; if (!b) return;
   h.classList.remove('tasin'); h.removeAttribute('style'); document.body.classList.remove('tasiyor');
@@ -1113,7 +1136,7 @@ A.hkoto = () => { delete D.hizliS; U.kartduz = false; save(); };
 const sagKapat = () => $('#sagm')?.remove();
 function adaMenu(x, y, t, sag) {
   const m = (a, ik, ad, ek = '') => `<button type="button" role="menuitem" data-a="${a}" ${ek}>${İ(ik)}${tx(ad)}</button>`;
-  sagKapat(); document.body.insertAdjacentHTML('beforeend', `<div id="sagm" class="tmenu-ic" role="menu">${m('gorevekle', 'gorev', 'Görev ekle')}${m('hedefduz', 'ekle', 'Yeni ada ekle')}${m('gunplanla', 'planla', 'Bugünü planla', PL.bekle ? 'disabled' : '')}${sag && GENIS.matches ? m('yer', yanda() ? 'yerust' : 'yeryan', yanda() ? 'Adaları üste al' : 'Adaları yana al') : ''}${t ? m(t.done ? 'adasil' : 'drop', 'cikar', t.done ? 'Adayı kaldır' : 'Plandan çıkar', `class="tehlike" data-v="${esc(t.id)}"`) : ''}</div>`);
+  sagKapat(); document.body.insertAdjacentHTML('beforeend', `<div id="sagm" class="tmenu-ic" role="menu">${m('gorevekle', 'gorev', 'Görev ekle')}${m('hedefduz', 'ekle', 'Yeni ada ekle')}${m('gunplanla', 'planla', 'Bugünü planla', PL.bekle ? 'disabled' : '')}${sag && GENIS.matches ? m('yer', yanda() ? 'yerust' : 'yeryan', yanda() ? 'Adaları üste al' : 'Adaları yana al') : ''}${t ? '<hr>' + m(t.done ? 'adasil' : 'drop', 'cikar', t.done ? 'Adayı kaldır' : 'Plandan çıkar', `class="tehlike" data-v="${esc(t.id)}"`) : ''}</div>`);
   const k = $('#sagm'); k.style.left = Math.max(8, Math.min(x, innerWidth - k.offsetWidth - 8)) + 'px'; k.style.top = Math.max(8, Math.min(y, innerHeight - k.offsetHeight - 8)) + 'px'; k.firstElementChild.focus({ preventScroll: true });
 }
 A.eklemenu = (_, b) => { const r = b.getBoundingClientRect(); adaMenu(r.left, r.bottom + 6); }; SESSIZ.add('eklemenu');
@@ -1192,7 +1215,7 @@ document.addEventListener('pointermove', e => {
   const sonra = [...l.children].find(x => x !== r && e.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2) || null;
   if (sonra !== r.nextElementSibling) l.insertBefore(r, sonra);
   const k = l.getBoundingClientRect(); if (e.clientY < k.top + 30) l.scrollTop -= 12; else if (e.clientY > k.bottom - 30) l.scrollTop += 12;
-  if (e.clientY < 60) scrollBy(0, -12); else if (e.clientY > innerHeight - 90) scrollBy(0, 12);
+  if (e.clientY < 100) kaydir(-12); else if (e.clientY > innerHeight - 90) kaydir(12);
 });
 const tutBirak = e => {
   if (!TUT || e.pointerId !== TUT.id) return; const { r, acik } = TUT; TUT = null; if (!acik) return;
