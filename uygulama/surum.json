@@ -1,6 +1,6 @@
 {
- "surum": "1.10.0",
+ "surum": "1.10.1",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Tam ekranda düzeni artık sen seçersin: adalar üstte, kartlar altta ya da ikisi yan yana. Kartların altındaki düğmeden ya da adaların orada sağ tıkla değiştir. Alanın kenarını sürükleyerek adaları büyütür ya da küçültürsün; seçimin hatırlanır.",
- "notlar_en": "You now choose the full-screen layout: islands on top with cards below, or both side by side. Switch with the button under the cards or by right-clicking near the islands. Drag the edge of the area to resize the islands; your choice is remembered."
+ "notlar": "Hata düzeltmeleri: \"Geri al\" artık yalnız son değişikliği geri alır, arada bitirdiğin görev kaybolmaz. Hedef yokken \"Bugünü planla\" seni ilk hedefini eklemeye götürür. Silinen hedefin program görevleri listede kalmaz. Edge olmayan bilgisayarda da açılır.",
+ "notlar_en": "Fixes: \"Undo\" now only reverts the last change, so a task you finished in between is kept. \"Plan today\" takes you to adding your first goal when you have none. Program tasks of a deleted goal no longer stay in the list. Opens on computers without Edge too."
 }

@@ -36,7 +36,9 @@ const api = async (yol, o = {}) => {
   const j = await r.json(); if (!r.ok) throw Object.assign(new Error(tx(j.hata || 'Bir sorun oldu')), { kod: r.status }); return j;
 };
 let kt, kayitZinciri = Promise.resolve(), bekliyor = false;
-const save = () => { bekliyor = true; U.geri = null; clearTimeout(kt); kt = setTimeout(kaydet, 250); };
+// "Geri al" verinin o anki tam kopyasına döner; araya başka bir değişiklik girince kapanır, yoksa onu da geri alırdı.
+const geriKapat = () => { const e = $('#toast.eylem'); if (e) e.classList.remove('on', 'eylem'); };
+const save = () => { bekliyor = true; U.geri = null; geriKapat(); clearTimeout(kt); kt = setTimeout(kaydet, 250); };
 function kaydet() {
   clearTimeout(kt);
   return kayitZinciri = kayitZinciri.then(async () => {
@@ -53,7 +55,7 @@ function tazele() {
   kayitZinciri = kayitZinciri.then(async () => {
     if (!D || bekliyor || mesgul()) return;
     const r = await api('veri'); if (bekliyor || mesgul() || !r.veri || r.rev === rev) return;
-    rev = r.rev; D = r.veri; U.geri = null; gunuHazirla(); draw();
+    rev = r.rev; D = r.veri; U.geri = null; geriKapat(); gunuHazirla(); draw();
   }).catch(() => { });
 }
 addEventListener('pagehide', () => { if (bekliyor) { const b = JSON.stringify({ rev, veri: D }); fetch('/api/veri', { method: 'PUT', keepalive: b.length < 6e4, headers: { 'Content-Type': 'application/json' }, body: b }); } });
@@ -137,7 +139,7 @@ const ozetNo = x => { let h = 5381; for (const c of x) h = (h * 33 ^ c.charCodeA
 async function planla() {
   const no = ++PL.no, gunu = U.today, d = bugun(), L = kalici(d); PL.hata = '';
   const kalan = Math.max(0, d.budget - L.reduce((a, t) => a + t.min, 0)); if ((kalan < 10 && !L.some(t => t.planId && G(t.g) && !t.done)) || !D.goals.some(planlanir)) { PL.bekle = false; toast(D.goals.some(planlanir) ? 'Seçtiğin süre bugünkü sabit görevlerle doluyor, yeni görev eklemedim. Süreyi artırabilirsin.' : 'Planlanacak bir hedef yok.'); return; }
-  if (U.durum.claude === false) { PL.bekle = false; d.ozet = ''; oner(); planBitti(); return gunCiz(); } // Claude Code yoksa basit plan
+  if (U.durum.claude === false) { PL.bekle = false; d.ozet = ''; oner(); planBitti(); if (!d.tasks.some(t => t.oneri && !t.done)) toast('Seçtiğin süre bugünkü sabit görevlerle doluyor, yeni görev eklemedim. Süreyi artırabilirsin.'); return gunCiz(); } // Claude Code yoksa basit plan
   PL.bekle = true; const girdi = gunGirdi(kalan), no_ = ozetNo(girdi); let r = d.onb?.[no_], hata;
   if (!r) { await new Promise(r => setTimeout(r, 700)); if (no !== PL.no) return; try { r = await api('gunplani', { body: { girdi } }); (d.onb ??= {})[no_] = r; } catch (e) { hata = e; } }
   if (no !== PL.no) return; PL.bekle = false; const b = bugun(); if (gunu !== U.today) return gunCiz(); b.tasks = kalici(b); b.ozet = ''; b.uyari = null; b.sorular = null;
@@ -251,7 +253,7 @@ const gunListe = (L, ilk) => L.map((G_, i) => `<div class="pgun"><b>${tx('Gün {
 function programIc(g) {
   const cv = U.durum.claude !== false, s = PS(g.id), p = g.program, baslik = `<h2>${tx('Çalışma programı')}</h2>`;
   if (s.taslak) {
-    const n = s.taslak.gunler.length, bit = (() => { for (let d = U.today, m = 0, k = 0; k < 4000; d = ekle(d, 1), k++) if (s.gunler.includes(haftaGunu(d)) && ++m >= n) return d; })();
+    const n = s.taslak.gunler.length, bit = (() => { for (let d = U.today, m = 0, k = 0; k < 6000; d = ekle(d, 1), k++) if (s.gunler.includes(haftaGunu(d)) && ++m >= n) return d; })();
     return `${baslik}${s.taslak.ozet ? `<p class="ozet">${esc(s.taslak.ozet)}</p>` : ''}<p class="soft">${tx('{0} çalışma günü. Haftada {1} gün çalışırsan tahmini bitiş: {2}.', n, s.gunler.length, uzun(bit).split(',')[0])}</p>${bit > g.due ? `<p class="err">${tx('Bu program hedef tarihinden ({0}) sonra bitiyor. Hedef tarihini ya da çalışma günlerini değiştirebilirsin.', uzun(g.due).split(',')[0])}</p>` : ''}
     <div class="plist">${gunListe(s.taslak.gunler.slice(0, 7), 0)}${n > 7 ? `<p class="small soft">${tx('+{0} gün daha', n - 7)}</p>` : ''}</div>
     <div class="row"><button class="pri" data-a="puygula">${tx('Programı uygula')}</button><button data-a="pvazgec">${tx('Vazgeç')}</button></div>`;
@@ -538,7 +540,7 @@ const A = {
   plansil: v => { D.plans = D.plans.filter(p => p.id !== v); planEsle(); save(); $('#dlg').close(); }, planatla: v => { const [id, d] = v.split('|'), p = D.plans.find(p => p.id === id); (p.atla ??= []).push(d); planEsle(); save(); $('#dlg').close(); },
   hedefduz: v => hedefPencere(v && G(v)), msekle: () => { $('#msl').insertAdjacentHTML('beforeend', msSatir()); $('#msl').lastElementChild.firstElementChild.focus(); }, mssil: (_, b) => { if ($('#msl').children.length > 1) b.closest('.msr').remove(); else toast('En az bir eşik kalmalı'); },
   hedefsil: v => pencere(`<div class="stack"><h2>${tx('{0} silinsin mi?', esc(G(v).name))}</h2><p class="soft">${tx('Adası, eşikleri ve ilerlemesi kaldırılır. Günlük notların kalır.')}</p><div class="row"><button class="pri" data-a="hedefsilevet" data-v="${esc(v)}">${tx('Hedefi sil')}</button><button data-a="close">${tx('Vazgeç')}</button></div></div>`),
-  hedefsilevet: v => { D.goals = D.goals.filter(g => g.id !== v); D.plans.forEach(p => { if (p.g === v) p.g = null; }); bugun().tasks = bugun().tasks.filter(t => t.g !== v || t.done || t.sabit); U.goal = U.hpop = null; planEsle(); save(); $('#dlg').close(); },
+  hedefsilevet: v => { D.goals = D.goals.filter(g => g.id !== v); D.plans.forEach(p => { if (p.g === v) p.g = null; }); bugun().tasks = bugun().tasks.filter(t => t.g !== v || t.done || (t.sabit && !t.prog)); U.goal = U.hpop = null; planEsle(); save(); $('#dlg').close(); },
   mailcikar: v => { const d = bugun(); d.tasks = d.tasks.filter(t => t.t !== v || t.done); save(); toast('Plandan çıkarıldı'); },
   mailtask: v => { bugun().tasks.push({ id: uid(), sabit: true, g: null, t: v, min: 15, why: 'Postadan geldi', eklendi: saatSimdi(), posta: postaKaydi(v) }); save(); toast('Bugünün planına eklendi'); },
   postabak: async (_, b) => { b.disabled = true; b.textContent = 'Bakılıyor…'; try { P = await api('posta/kontrol', { body: {} }); } catch (e) { toast(e.message); } draw(); },
@@ -796,7 +798,7 @@ A.jsilevet = v => { const [tur, k] = v.split('|'); if (tur === 'n') D.notes = D.
 ['htab'].forEach(x => SESSIZ.add(x));
 const sureYaz = m => m < 60 ? tx('{0}dk', m) : m % 60 ? tx('{0}sa {1}dk', Math.floor(m / 60), m % 60) : tx('{0}sa', m / 60);
 A.sure = v => { const d = bugun(), b = d.budget, adim = x => x < 60 ? 15 : 30; d.budget = +v > 0 ? Math.min(600, b + adim(b)) : Math.max(15, b - adim(b - 1)); save(); $('#sured').textContent = sureYaz(d.budget); }; SESSIZ.add('sure');
-A.gunplanla = () => { bugun().budget ||= 60; odakPencere(); }; SESSIZ.add('gunplanla');
+A.gunplanla = () => { if (!D.goals.length) { hedefPencere(); return toast('Önce bir hedef ekle, gününü ona göre planlayalım.'); } bugun().budget ||= 60; odakPencere(); }; SESSIZ.add('gunplanla');
 // Görev notları: t.notlar = [{ id, d, x, foto }]; t.not, eski kodun ve Claude'a giden özetin kullandığı birleşik metin.
 const gNotlar = t => t.notlar ??= t.not ? [{ id: uid(), d: U.today, x: t.not }] : [];
 const gNotEsle = t => { t.not = (t.notlar || []).map(n => n.x).filter(Boolean).join(' | ').slice(0, 600); };

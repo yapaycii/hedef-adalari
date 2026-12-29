@@ -488,6 +488,7 @@ function pencereAc() {
   const adres = `http://127.0.0.1:${PORT}`;
   if (!WIN) return MAC ? macPencere(adres) : tarayicidaAc(adres);
   // Uygulama Edge'den kurulduysa kendi kimliğiyle (görev çubuğunda kendi simgesi) açılsın; kurulu değilse Edge uygulama penceresi.
+  if (![process.env['PROGRAMFILES(X86)'], process.env.PROGRAMFILES, process.env.LOCALAPPDATA].some(k => k && fs.existsSync(path.join(k, 'Microsoft', 'Edge', 'Application', 'msedge.exe')))) return tarayicidaAc(adres); // Edge kaldırılmış
   const u = edgeUygulama();
   const p = u ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', `--profile-directory=${u.profil}`, `--app-id=${u.id}`], { windowsHide: true, stdio: 'ignore' }) : spawn('cmd.exe', ['/c', 'start', '', 'msedge', `--app=${adres}`], { windowsHide: true, stdio: 'ignore' });
   p.on('error', () => console.log('Tarayıcıda aç:', adres));
