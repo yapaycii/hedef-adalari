@@ -552,8 +552,11 @@ html{scrollbar-width:thin;scrollbar-color:#1c1b183d transparent}
 .y details[open]:not(.tmenu)>summary::after{rotate:45deg}
 .y .tmenu-ic hr{margin:4px 10px}
 .y .hzd :is(.hzb,.hzb+*){padding-right:36px}.y .hzd [data-a=hafta]{display:none}
-.y .hbas-y>.row.sb{flex-wrap:nowrap;align-items:start}.y .hbas-y>.row.sb>h1{min-width:0;overflow-wrap:anywhere}.y .hbas-y>.row.sb>.row{flex-wrap:nowrap}
+.y .hbas-y>.row.sb{flex-wrap:nowrap;align-items:start}.y .gbas{gap:4px 10px;min-width:0;flex-wrap:wrap}.y .gbas>:is(h1,h2){min-width:0;overflow-wrap:anywhere;margin:0}.y .hbas-y>.row.sb>.row{flex-wrap:nowrap}
 .y #ayar p{overflow-wrap:anywhere}.y #ayar .stack p{margin:0}
 .y #ayar>p{margin:8px 0 12px}
 .y #ayar{z-index:55}
 .y .geri{display:inline-flex;align-items:center;gap:6px}
+.y .bek[role=status]>span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--y-turkuaz);box-shadow:inset 0 0 0 1px #1c1b1833}
+.y .hbas-y>.row.sb>.gbas{flex:1}.y .hbas-y>.row.sb>.row:not(.gbas){flex:none}
+@media(max-width:640px){.y .hbas-y .gbas{display:grid;justify-items:start}.y .hbas-y h1{font-size:22px}.y .hbas-y .ic{width:36px}}

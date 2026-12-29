@@ -5,6 +5,7 @@ const DIL = window.DIL === 'tr' ? 'tr' : 'en';
 document.documentElement.lang = DIL;
 const EN = {
   /* 1.13.0 */
+  'Tamamlandı': 'Done', 'Ara verildi': 'Paused', '1 gün gecikti': '1 day late', '{0} gün gecikti': '{0} days late', 'Geride': 'Behind', 'Başlanmadı': 'Not started',
   'Bağlantıyı aç': 'Open link',
   'Sesle yazmak için Windows + H tuşlarına bas': 'Press Windows + H to type by voice',
   'Bakılıyor…': 'Checking…',
