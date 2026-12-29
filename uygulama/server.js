@@ -106,7 +106,8 @@ const ISLER = { '/api/sohbet': [SISTEM, SEMA, 'low', 90, gorevTemizle, 'haiku'],
 const ayar = () => { const a = { saat: '09:00', sinir: 40, posta: false, dil: 'en', bildirim: true, aksam: '20:00', telefon: false, anahtar: '', ...oku(F.ayar, {}) }; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.saat)) a.saat = '09:00'; return a; };
 const ayarYaz = o => yaz(F.ayar, { ...oku(F.ayar, {}), ...o });
 // 1.13.0'a kadar varsayılan dil Türkçeydi: dil seçmeden kullanmış olanın dili güncellemeyle değişmesin.
-if (!oku(F.ayar, {}).dil && fs.existsSync(F.veri)) ayarYaz({ dil: 'tr' });
+// Dil ilk açılışta yazılır; yoksa yeni kullanıcı ikinci açılışta eski kullanıcı sanılır.
+if (!oku(F.ayar, {}).dil) ayarYaz({ dil: fs.existsSync(F.veri) ? 'tr' : 'en' });
 // Kullanıcı İngilizceyi seçtiyse Claude'un yazdığı her şey İngilizce olsun; talimatlar Türkçe kalır.
 const EN_EK = '\n\nIMPORTANT: The user has chosen English. Write every text the user will see (messages, task names, reasons, summaries, notes, questions, options) in English, even though these instructions and the input are in Turkish.';
 // Claude Code bu bilgisayarda var mı? Yoksa uygulama yapay zekasız çalışır. Sonuç bir dakika saklanır.
@@ -480,9 +481,9 @@ async function isle(req, res) {
         fs.mkdirSync(path.join(yd, 'foto'), { recursive: true });
         for (const f of fs.readdirSync(VERI)) if (f.endsWith('.json') && fs.statSync(path.join(VERI, f)).isFile()) fs.copyFileSync(path.join(VERI, f), path.join(yd, f));
         for (const f of fs.readdirSync(FOTO)) fs.copyFileSync(path.join(FOTO, f), path.join(yd, 'foto', f));
-        const { telefon, anahtar } = ayar();
+        const { telefon, anahtar, dil } = ayar();
         for (const a of adlar) { const v = D_[a], hedef = path.join(VERI, ...a.split('/')); if (v.startsWith('base64:')) fs.writeFileSync(hedef, Buffer.from(v.slice(7), 'base64')); else fs.writeFileSync(hedef, v); }
-        ayarYaz({ telefon, anahtar }); notlariGuncelle(); bulutSonra(); telefonAyarla(); return json({ tamam: true, oncesi: yd });
+        ayarYaz({ dil: oku(F.ayar, {}).dil || dil, telefon, anahtar }); notlariGuncelle(); bulutSonra(); telefonAyarla(); return json({ tamam: true, oncesi: yd });
       }
       case 'POST /api/dikte': { // Windows + H: Windows'un sesle yazması, ortak pencerede tarayıcınınki çalışmaz
         if (sadeceYerel()) return; if (!WIN) return json({ hata: 'Yalnız Windows' }, 400);
