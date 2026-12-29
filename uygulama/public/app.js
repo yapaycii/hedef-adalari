@@ -421,7 +421,7 @@ const V = {
   bugun() {
     const d = bugun();
     return `<div class="bento"><div class="col">${garden()}${D.goals.length ? '' : bosKart()}${haftaKarti()}${d.oneriler?.length ? `<section class="card stack"><div><h2>${tx('Günlüğünü okudum, sana sormak istediklerim var')}</h2></div>${d.oneriler.map(o => `<div class="soru"><div>${esc(o.soru)}<div class="small soft">${esc(oneriOzet(o))}</div></div><div class="row"><button class="pri" data-a="onyap" data-v="${o.id}">${tx('Yapalım')}</button><button data-a="onred" data-v="${o.id}">${tx('Geçelim')}</button></div></div>`).join('')}</section>` : ''}${gunDurum(d)}</div>
-    <aside class="col">${hizliKartlar()}<div class="row hizlid"><button type="button" class="lite hizlib ikm" data-a="hizliduz">${İ('duzenle')}${tx('Hızlı erişimi düzenle')}</button>${GENIS.matches ? `<button type="button" class="lite hizlib ikm" data-a="yer">${İ(yanda() ? 'yerust' : 'yeryan')}${tx(yanda() ? 'Adaları üste al' : 'Adaları yana al')}</button>` : ''}</div></aside></div>`;
+    <aside class="col" id="hzalan">${U.kartduz ? kartDuzUst() : ''}${hizliKartlar()}${U.kartduz ? '' : `<div class="row hizlid"><button type="button" class="lite hizlib ikm" data-a="hizliduz">${İ('duzenle')}${tx('Hızlı erişimi düzenle')}</button>${GENIS.matches ? `<button type="button" class="lite hizlib ikm" data-a="yer">${İ(yanda() ? 'yerust' : 'yeryan')}${tx(yanda() ? 'Adaları üste al' : 'Adaları yana al')}</button>` : ''}</div>`}</aside></div>`;
   },
   hedef() {
     return `<div class="stack"><div class="row geriler"><button class="geri" data-a="scr" data-v="bugun">${İ('ev')}${tx('Bugüne dön')}</button></div><div class="row sb"><h1>${tx('Hedeflerin')}</h1><button class="pri" data-a="hedefduz">${tx('Yeni hedef ekle')}</button></div><div class="goals">${D.goals.map(g => `<button class="goalc" data-a="hpop" data-v="${esc(g.id)}"><div class="pic">${art(g)}${seriRozet(g)}</div><div><h2>${esc(g.name)}</h2><span class="small soft">${esc(g.aim)}${g.aim ? '. ' : ''}${g.tur === 'aliskanlik' ? alisMetin(g) : `${kisa(g.due)} ${g.due.slice(0, 4)}`}</span></div><div>${segs(g)}</div></button>`).join('') || `<p class="soft">${tx('Henüz hedef yok. Sağ üstten ilk hedefini ekle.')}</p>`}</div></div>`;
@@ -476,7 +476,7 @@ function draw() {
   // Telefonda alt menü beş düğme: .nd olanlar "Diğer" penceresinde durur (style.css).
   $('#nav').innerHTML = Object.entries(NAV).filter(([k]) => k !== 'posta' || U.durum.posta).map(([k, [v, ic]]) => `<button data-a="scr" data-v="${k}" class="${DIGER.includes(k) ? 'nd' : ''}" ${U.scr === k || (k === 'notlar' && U.scr === 'gunluk') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${v}</button>`).join('') + `<button data-a="kapat" class="nd"><svg viewBox="0 0 24 24" aria-hidden="true">${AYAR_SVG}</svg>${tx('Ayarlar')}</button><button data-a="diger" class="ndg" ${DIGER.includes(U.scr) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${SIMGE.nokta}</svg>${tx('Diğer')}</button>`;
   const kay = U.cizili === U.scr ? [...document.querySelectorAll('#main .kay')].map(e => [e.id, e.scrollTop]) : []; U.cizili = U.scr;
-  $('#main').innerHTML = V[U.scr](); hsKaydir(); for (const [id, y] of kay) if (y && $('#' + id)) $('#' + id).scrollTop = y; // liste kendi içinde kaydığı yerde kalır
+  $('#main').innerHTML = V[U.scr](); kartDiz(); hsKaydir(); for (const [id, y] of kay) if (y && $('#' + id)) $('#' + id).scrollTop = y; // liste kendi içinde kaydığı yerde kalır
   if (U.anim) { const u = $(`[data-s="${U.anim[0]}"]`); if (u) { const w = u.style.width; u.style.transition = 'none'; u.style.width = U.anim[1] + '%'; u.offsetWidth; u.style.transition = ''; u.style.width = w; } U.anim = null; }
   if (U.pop && U.scr === 'bugun') $('.garden').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   if (U.hpop && $('#dlg').open && $('#dlg').classList.contains('hpopw')) hpopCiz();
@@ -513,7 +513,7 @@ const SESSIZ = new Set(['close', 'say', 'pick', 'plan', 'yeniplan', 'hedefduz', 
 const A = {
   yer() { localStorage.setItem('ada-yer', yanda() ? 'ust' : 'yan'); boyUygula(); },
   tema: () => temaSec(document.documentElement.dataset.tema === 'koyu' ? 'acik' : 'koyu'),
-  scr: v => { if ($('#dlg').open) { U.hpop = null; $('#dlg').close(); } U.scr = v; U.goal = null; U.jday = null; U.edit = null; scrollTo(0, 0); },
+  scr: v => { if ($('#dlg').open) { U.hpop = null; $('#dlg').close(); } U.scr = v; U.kartduz = false; U.goal = null; U.jday = null; U.edit = null; scrollTo(0, 0); },
   hizli: () => { PL.no++; PL.bekle = false; oner(); planBitti(); },
   konus: v => { const u = bugun().uyari; hs(v).taslak ||= `${u?.metin || ''} ${tx('Planı buna göre birlikte güncelleyelim.')}`.trim(); A.hpop(v + '|claude'); },
   hafsil: v => { const g = G(U.goal); g.hafiza = g.hafiza.filter(h => h.id !== v); save(); },
@@ -1028,8 +1028,10 @@ const HIZLI_KART = {
   gunluk: () => { const j = D.journal[U.today], y = j ? gunlukYazi(j) : ''; return `<section class="card stack"><h2>${tx('Bugünün günlüğü')}</h2><p class="soft">${y ? esc(y.replace(/\s+/g, ' ').slice(0, 140)) + (y.length > 140 ? '…' : '') : tx('Bugün henüz yazmadın.')}</p><div><button data-a="scr" data-v="gunluk">${y ? tx('Günlüğü aç') : tx('Günlüğe yaz')}</button></div></section>`; },
   notlar: () => { const T = tumNotlar(), h = !!D.notHepsi, N = h ? T : T.slice(0, 3); return `<section class="card stack"><div class="row sb"><h2>${tx('Son notlar')}</h2>${T.length > 3 ? `<button class="lite" data-a="nothepsi" aria-expanded="${h}">${h ? tx('Son 3') : tx('Tümü ({0})', T.length)}</button>` : ''}</div><form id="hznf" class="row hznf"><textarea id="hzn" class="uz" rows="1" maxlength="5000" placeholder="${tx('Hızlı not yaz')}" aria-label="${tx('Hızlı not yaz')}" required>${esc(U.notTaslak?.hizli || '')}</textarea><button>${tx('Ekle')}</button></form>${N.length ? `<div class="hnotl${h ? ' hepsi kay' : ''}" id="hnotl">${N.map(({ g, n }) => `<div class="hnots"><button type="button" class="hnotk" data-a="notac" data-v="${esc(g?.id || '')}|${esc(n.id)}"><b>${esc(g?.name || tx('Hedefsiz'))}</b><span>${n.x ? esc(h ? n.x : n.x.replace(/\s+/g, ' ').slice(0, 90)) : tx('Fotoğraf')}</span></button><button type="button" class="ic" data-a="notsil" data-v="${esc(g?.id || '')}|${esc(n.id)}" title="${tx('Notu sil')}" aria-label="${tx('Notu sil')}">${İ('kapat')}</button></div>`).join('')}</div>` : `<p class="soft">${tx('Henüz not yok.')}</p>`}</section>`; }
 };
-// Sıra D.hizli'de, küçültülmüş kartlar D.hizliK'da. Başlık düğmedir: basınca kart küçülür ya da açılır, sürükleyince yeri değişir.
-const hizliKartlar = () => hizliListe().filter(k => HIZLI_KART[k] && (k !== 'posta' || U.durum.posta)).map(k => {
+// Görünen kartlar D.hizli'de, küçültülmüş kartlar D.hizliK'da. Başlık düğmedir: basınca kart küçülür ya da açılır, sürükleyince yeri değişir.
+const kartVar = k => HIZLI_KART[k] && (k !== 'posta' || U.durum.posta), kartAd = k => tx(HIZLI.find(x => x[0] === k)[1]);
+const hizliKartlar = () => hizliListe().filter(kartVar).map(k => {
+  if (U.kartduz) { const ok = (v, ik, ad) => `<button type="button" class="ic k${v}" data-a="hkay" data-v="${v}" aria-label="${kartAd(k)}: ${tx(ad)}">${İ(ik)}</button>`; return `<div class="hzk" data-k="${k}" draggable="true"><section class="card hzd"><div class="row sb"><b>${İ('tut')}${kartAd(k)}</b><button type="button" class="ic" data-a="hkgizle" data-v="${k}" title="${tx('Gizle')}" aria-label="${kartAd(k)}: ${tx('Gizle')}">${İ('kapat')}</button></div><div class="row">${ok('sol', 'sol', 'sola taşı')}${ok('yuk', 'sag', 'yukarı taşı')}${ok('asg', 'sag', 'aşağı taşı')}${ok('sag', 'sag', 'sağa taşı')}</div></section></div>`; }
   const kucuk = !!D.hizliK?.includes(k), kart = HIZLI_KART[k]().replace(/<h2>(.*?)<\/h2>/, (_, x) => `<h2 class="hzb"><button type="button" draggable="true" data-a="hkucult" data-v="${k}" aria-expanded="${!kucuk}" title="${tx(kucuk ? 'Büyüt' : 'Küçült')}">${İ('sag')}<span>${x}</span></button></h2>`);
   return `<div class="hzk" data-k="${k}">${kucuk ? `<section class="card">${kart.match(/<h2 .*?<\/h2>/)[0]}</section>` : kart}</div>`;
 }).join('');
@@ -1040,22 +1042,49 @@ F.alisf = () => { // virgülle birden çok şey yazılır; "1,5 lt süt" bölün
   (D.alisveris ??= []).push(...L); alisYeni.push(...L); U.alisTaslak = ''; save(); draw(); $('#alx').focus({ preventScroll: true });
 };
 F.hznf = () => { const x = $('#hzn').value.trim(); if (!x) return; (D.notlar ??= []).push({ id: uid(), d: U.today, x }); if (U.notTaslak) delete U.notTaslak.hizli; save(); draw(); $('#hzn').focus({ preventScroll: true }); toast('Not kaydedildi'); };
-const KART = 'text/hedef-kart', kartTemizle = () => document.querySelectorAll('.hzk.ust,.hzk.alt').forEach(x => x.classList.remove('ust', 'alt'));
-const kartAlt = (h, e) => { const r = h.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
-document.addEventListener('dragstart', e => { const b = e.target.closest?.('.hzb button'); if (!b) return; e.dataTransfer.setData(KART, b.dataset.v); e.dataTransfer.effectAllowed = 'move'; });
-// dragenter da kabul edilmeli: yoksa kartın kenarına girer girmez bırakılınca taşıma boşa gider.
-for (const olay of ['dragenter', 'dragover']) document.addEventListener(olay, e => { if (!e.dataTransfer.types.includes(KART)) return; kartTemizle(); const h = e.target.closest?.('.hzk'); if (!h) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; h.classList.add(kartAlt(h, e) ? 'alt' : 'ust'); });
-document.addEventListener('dragend', kartTemizle);
-document.addEventListener('drop', e => {
-  const k = e.dataTransfer.getData(KART), h = e.target.closest?.('.hzk'); if (!k || !h) return; e.preventDefault(); kartTemizle(); if (h.dataset.k === k) return;
-  const L = hizliListe().filter(x => x !== k); L.splice(L.indexOf(h.dataset.k) + (kartAlt(h, e) ? 1 : 0), 0, k); D.hizli = L; D.hizliB = D.hizliA = true; save(); draw();
-});
-A.hizliduz = () => {
-  const L = hizliListe(), S = [...L.map(k => HIZLI.find(x => x[0] === k)).filter(Boolean), ...HIZLI.filter(([k]) => !L.includes(k))].filter(([k]) => k !== 'posta' || U.durum.posta);
-  pencere(`<form id="hizlif" class="stack"><div class="row sb"><h2>${tx('Hızlı erişimi düzenle')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>${mad('Görmek istediğin kartları seç, oklarla sırala.', 'Ana sayfada kartı başlığından sürükleyerek de taşırsın.')}<div class="hizlis">${S.map(([k, x]) => `<div class="row sb hzs"><label class="cb"><input type="checkbox" name="h" value="${k}"${L.includes(k) ? ' checked' : ''}> ${tx(x)}</label><span class="row"><button type="button" class="ic yuk" data-a="hsira" data-v="-1" aria-label="${tx(x)}: ${tx('yukarı taşı')}">${İ('sag')}</button><button type="button" class="ic asg" data-a="hsira" data-v="1" aria-label="${tx(x)}: ${tx('aşağı taşı')}">${İ('sag')}</button></span></div>`).join('')}</div><div><button class="pri">${tx('Kaydet')}</button></div></form>`, 'kucuk');
+/* Kartların yeri: D.hizliS sütun sayısına göre saklanır ({ 2: [[..], [..]], 3: [..] }), her genişliğin kendi düzeni olur. Kullanıcı bir kartı taşıyana kadar tarayıcı dizer. Tek sütunda sıra D.hizli'dir. */
+const kartSutun = a => { const c = getComputedStyle(a), cok = a.querySelector(':scope>.hzsut') || D.hizliS || U.kartduz ? yanda() || !GENIS.matches ? 3 : 4 : +c.columnCount || 3; return Math.max(1, Math.min(cok, Math.floor((a.clientWidth + 14) / 284))); };
+// Ekrandaki yerleşim: kartın ortası hangi sütundaysa o sütunundur.
+const kartOlc = () => { const a = $('#hzalan'), r = a.getBoundingClientRect(), n = kartSutun(a), S = Array.from({ length: n }, () => []); a.querySelectorAll('.hzk').forEach(h => { const q = h.getBoundingClientRect(); S[Math.max(0, Math.min(n - 1, Math.floor((q.left + q.width / 2 - r.left) / r.width * n)))].push(h.dataset.k); }); return S; };
+const kartKaydet = S => { // görünmeyen kart (bağlı olmayan posta) listede kalır
+  const n = S.length, L = hizliListe(); D.hizliB = D.hizliA = true;
+  if (n > 1) { D.hizliS = { ...D.hizliS, [n]: S }; D.hizli = L; } else D.hizli = [...S[0], ...L.filter(k => !S[0].includes(k))];
+  save(); draw();
 };
-A.hsira = (v, b) => { const s = b.closest('.hzs'); if (v < 0) s.previousElementSibling?.before(s); else s.nextElementSibling?.after(s); b.focus(); };
-SESSIZ.add('hizliduz'); SESSIZ.add('hsira');
+function kartDiz() {
+  const a = $('#hzalan'); if (!a) return; const n = kartSutun(a), K = [...a.querySelectorAll('.hzk')], D0 = D.hizliS?.[n] || (U.kartduz && U.kartIlk?.length === n ? U.kartIlk : null), eski = a.querySelector(':scope>.hzsut'); U.kartN = n;
+  if (!K.length || (!U.kartduz && (n === 1 || !D0))) { if (eski) eski.replaceWith(...K.sort((x, y) => hizliListe().indexOf(x.dataset.k) - hizliListe().indexOf(y.dataset.k))); return; }
+  const S = n === 1 ? [K.map(h => h.dataset.k)] : D0 ? Array.from({ length: n }, (_, i) => (D0[i] || []).filter(k => K.some(h => h.dataset.k === k))) : Array.from({ length: n }, (_, i) => K.filter((_, j) => Math.floor(j * n / K.length) === i).map(h => h.dataset.k));
+  for (const { dataset: { k } } of K) if (!S.some(s => s.includes(k))) S.reduce((x, y) => y.length < x.length ? y : x).push(k); // yeni eklenen kart en boş sütuna
+  const w = document.createElement('div'); w.className = 'hzsut'; w.style.setProperty('--n', n);
+  (eski || K[0]).before(w); w.append(...S.map(s => { const c = document.createElement('div'); c.append(...s.map(k => K.find(h => h.dataset.k === k))); return c; })); eski?.remove();
+}
+addEventListener('resize', () => { const a = $('#hzalan'); if (a && kartSutun(a) !== U.kartN) kartDiz(); });
+const KART = 'text/hedef-kart', kartTemizle = () => document.querySelectorAll('.hzk.ust,.hzk.alt,.hzsut>.hedef').forEach(x => x.classList.remove('ust', 'alt', 'hedef'));
+// Bırakılacak yer: farenin olduğu sütun ve o sütunda altında kalan ilk kart. Sütunun boş yerine de bırakılır.
+const kartYer = (e, k) => { const r = $('#hzalan').getBoundingClientRect(), S = kartOlc().map(s => s.filter(x => x !== k)), c = Math.max(0, Math.min(S.length - 1, Math.floor((e.clientX - r.left) / r.width * S.length))), i = S[c].findIndex(x => { const q = $(`.hzk[data-k="${x}"]`).getBoundingClientRect(); return e.clientY < q.top + q.height / 2; }); return { S, c, i: i < 0 ? S[c].length : i }; };
+let kartTas = null;
+document.addEventListener('dragstart', e => { const h = e.target.closest?.('.hzb button,.hzk[draggable]')?.closest('.hzk'); if (!h) return; kartTas = h.dataset.k; h.classList.add('tasin'); e.dataTransfer.setData(KART, kartTas); e.dataTransfer.effectAllowed = 'move'; });
+// dragenter da kabul edilmeli: yoksa kartın kenarına girer girmez bırakılınca taşıma boşa gider.
+for (const olay of ['dragenter', 'dragover']) document.addEventListener(olay, e => {
+  if (!kartTas || !e.dataTransfer.types.includes(KART)) return; kartTemizle(); if (!e.target.closest?.('#hzalan')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  const { S, c, i } = kartYer(e, kartTas), s = S[c]; if (s.length) $(`.hzk[data-k="${s[Math.min(i, s.length - 1)]}"]`).classList.add(i < s.length ? 'ust' : 'alt'); else $('.hzsut')?.children[c]?.classList.add('hedef');
+});
+document.addEventListener('dragend', () => { kartTemizle(); kartTas = null; $('.hzk.tasin')?.classList.remove('tasin'); });
+document.addEventListener('drop', e => {
+  const k = e.dataTransfer.getData(KART); if (!k || !kartTas || !e.target.closest?.('#hzalan')) return; e.preventDefault(); kartTemizle(); const { S, c, i } = kartYer(e, k); S[c].splice(i, 0, k); kartTas = null; kartKaydet(S);
+});
+const kartDuzUst = () => { const L = hizliListe(), G2 = HIZLI.map(x => x[0]).filter(k => kartVar(k) && !L.includes(k)); return `<div class="hzust stack"><div class="row sb"><h2>${tx('Hızlı erişimi düzenle')}</h2><button type="button" class="pri" data-a="hizliduz">${tx('Bitti')}</button></div><p class="small soft">${tx('Kartı tutup istediğin yere sürükle ya da oklarla taşı.')}</p>${G2.length || D.hizliS ? `<div class="row">${G2.map(k => `<button type="button" class="lite ikm" data-a="hkekle" data-v="${k}">${İ('arti')}${kartAd(k)}</button>`).join('')}${D.hizliS ? `<button type="button" class="lite" data-a="hkoto">${tx('Kendiliğinden diz')}</button>` : ''}</div>` : ''}</div>`; };
+A.hizliduz = () => { if (!U.kartduz) U.kartIlk = $('#hzalan') ? kartOlc() : null; U.kartduz = !U.kartduz; draw(); if (U.kartduz) $('.hzust')?.scrollIntoView({ block: 'nearest' }); };
+A.hkay = (v, b) => {
+  const k = b.closest('.hzk').dataset.k, S = kartOlc(), c = S.findIndex(s => s.includes(k)), i = S[c].indexOf(k), y = v === 'sol' ? -1 : v === 'sag' ? 1 : 0;
+  if (y ? !S[c + y] : !S[c][i + (v === 'yuk' ? -1 : 1)]) return; S[c].splice(i, 1); if (y) S[c + y].splice(Math.min(i, S[c + y].length), 0, k); else S[c].splice(i + (v === 'yuk' ? -1 : 1), 0, k);
+  kartKaydet(S); $(`.hzk[data-k="${k}"] .k${v}`)?.focus();
+};
+A.hkgizle = k => { D.hizli = hizliListe().filter(x => x !== k); D.hizliB = D.hizliA = true; save(); };
+A.hkekle = k => { D.hizli = [...hizliListe(), k]; D.hizliB = D.hizliA = true; save(); };
+A.hkoto = () => { delete D.hizliS; U.kartduz = false; save(); };
+['hizliduz', 'hkay'].forEach(x => SESSIZ.add(x));
 /* Adaların olduğu yerde sağ tık (telefonda basılı tutma) */
 const sagKapat = () => $('#sagm')?.remove();
 function adaMenu(x, y, t, sag) {
@@ -1068,7 +1097,6 @@ document.addEventListener('contextmenu', e => {
   sagKapat(); if (!e.target.closest?.('.garden')) return; e.preventDefault(); adaMenu(e.clientX, e.clientY, T(e.target.closest('.isle[data-a=gbilgi]')?.dataset.v), true);
 });
 document.addEventListener('click', e => { if (e.button === 0 && !e.target.closest('[data-a=eklemenu]')) sagKapat(); }); document.addEventListener('scroll', sagKapat, true); document.addEventListener('keydown', e => { if (e.key === 'Escape') sagKapat(); });
-F.hizlif = f => { D.hizli = [...f.querySelectorAll('input[name=h]:checked')].map(x => x.value); D.hizliB = D.hizliA = true; save(); $('#dlg').close(); draw(); };
 
 /* ---------- 1.5.0: maili Claude ile anla ve cevapla ---------- */
 let M = null; // açık cevap penceresi

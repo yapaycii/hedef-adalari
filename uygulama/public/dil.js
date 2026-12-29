@@ -29,11 +29,9 @@ const EN = {
   "Ada kaldırıldı, görev bitmiş sayılıyor": "Island removed, the task still counts as done",
   /* 1.7.0 */
   "Hızlı not yaz": "Write a quick note",
-  'Alışveriş listesi': 'Shopping list', 'Süt, ekmek, yumurta': 'Milk, bread, eggs', 'Alınacak şey': 'Item to buy', 'alındı, listeden çıkar': 'bought, remove from list', 'Liste boş.': 'The list is empty.', 'Listeden çıkarıldı': 'Removed from the list',
+  'Kartı tutup istediğin yere sürükle ya da oklarla taşı.': 'Drag a card anywhere you like, or move it with the arrows.', 'sola taşı': 'move left', 'sağa taşı': 'move right', 'Gizle': 'Hide', 'Bitti': 'Done', 'Kendiliğinden diz': 'Arrange automatically', 'Alışveriş listesi': 'Shopping list', 'Süt, ekmek, yumurta': 'Milk, bread, eggs', 'Alınacak şey': 'Item to buy', 'alındı, listeden çıkar': 'bought, remove from list', 'Liste boş.': 'The list is empty.', 'Listeden çıkarıldı': 'Removed from the list',
   "Büyüt": "Expand",
   "Küçült": "Collapse",
-  "Görmek istediğin kartları seç, oklarla sırala.": "Choose the cards you want and order them with the arrows.",
-  "Ana sayfada kartı başlığından sürükleyerek de taşırsın.": "On the home page you can also drag a card by its title.",
   "yukarı taşı": "move up",
   "aşağı taşı": "move down",
   "Yeni ada ekle": "Add a new island",

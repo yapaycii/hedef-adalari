@@ -1,6 +1,6 @@
 {
- "surum": "1.11.0",
+ "surum": "1.12.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Yeni: uygulamayı kendi Cloudflare hesabına kurup bilgisayar kapalıyken de telefondan açabilirsin (Ayarlar > Telefon > Bulut, anlatımı orada). İki taraf kendiliğinden eşitlenir. Ana sayfaya alışveriş listesi geldi; istemezsen Hızlı erişimi düzenle ile kaldır.",
- "notlar_en": "New: set the app up in your own Cloudflare account and open it on your phone even when the computer is off (Settings > Phone > Cloud, with a guide). Both sides sync by themselves. There is also a shopping list on the home page; you can remove it by editing quick access."
+ "notlar": "Yeni: ana sayfadaki kartları başlığından tutup istediğin sütuna ve sıraya sürükle, bıraktığın yerde kalır. \"Hızlı erişimi düzenle\" ile oklarla taşı, gizle, ekle. 1.11 ile telefondan açmak için kendi bulutunu kurma ve alışveriş listesi de geldi.",
+ "notlar_en": "New: drag the cards on the home page by their title to any column and position, and they stay where you drop them. \"Edit quick access\" also lets you move them with arrows, hide and add them. Since 1.11: your own cloud for opening it on your phone, and a shopping list."
 }
