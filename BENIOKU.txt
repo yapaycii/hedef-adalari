@@ -53,7 +53,10 @@ NELER VAR
 - Notlar: bütün hedeflerin notları bir arada; hedefsiz not da olur.
 - Özet: haftalık karşılaştırma, çalışma haritası, paylaşım kartı.
 - Takvim, günlük, haberler, sabah ve akşam bildirimleri.
+- Alışveriş listesi: ana sayfada; alınana basınca listeden çıkar.
 - Telefondan aç: aynı Wi-Fi'deki telefonundan (Ayarlar'dan açılır).
+- Bulut: bilgisayar kapalıyken de telefondan aç. Uygulamayı kendi ücretsiz
+  Cloudflare hesabına kurarsın; anlatımı uygulama\bulut\KURULUM.md içinde.
 - Yedek: tek dosyada indir, istediğin zaman geri yükle (Ayarlar).
 
 
@@ -62,6 +65,8 @@ GİZLİLİK
 Verilerin bu bilgisayarda, bu klasördeki "veri" klasöründe durur. Claude ile
 kullanırsan hedeflerin, görev notların ve günlük yazıların plan hazırlansın
 diye kendi Claude hesabına gönderilir. Seçtiğin haber konuları Bing'de aranır.
+Bulutu kurarsan hedeflerin, notların, günlüğün ve günün posta raporu kendi
+Cloudflare hesabına da gider; başkasının sunucusu kullanılmaz.
 Gmail'i bağlarsan günlük raporun ve "Cevapla" dediğin mail okunur; o mailin
 metni, cevabı birlikte yazmanız için kendi Claude hesabına gönderilir.
 Sen onaylamadan mail gönderilmez.

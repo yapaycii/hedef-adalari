@@ -7,7 +7,7 @@ Bu dosya `uygulama/` klasöründe durur. Aşağıdaki bütün yollar **kök klas
 ## Hedef Adaları nedir
 Kişisel hedef uygulaması. Kullanıcının yıllık hedefleri birer ada olarak görünür; ilerledikçe adalar büyür. Her gün o günkü boş vaktine göre görevler önerir, haftalık düzen kurar, takvim ve günlük tutar, seçtiği konulardan haber toplar. Planlama işlerini kullanıcının kendi Claude Code'u yapar.
 
-Uygulama yalnızca bu bilgisayarda çalışır (adres: `http://127.0.0.1:4180`). Veriler kök klasördeki `veri/` klasöründe durur. Planlama için hedefler, görev notları ve günlük yazıları kullanıcının Claude hesabına gönderilir; başka hiçbir yere gönderilmez. Haberler Bing'in herkese açık haber akışından okunur. Kullanıcı isterse aynı Wi-Fi'deki telefonundan anahtarlı bir adresle açabilir; uygulama internete açılmaz.
+Uygulama yalnızca bu bilgisayarda çalışır (adres: `http://127.0.0.1:4180`). Veriler kök klasördeki `veri/` klasöründe durur. Planlama için hedefler, görev notları ve günlük yazıları kullanıcının Claude hesabına gönderilir. Kullanıcı isterse uygulamayı kendi Cloudflare hesabına da kurar; o zaman veriler oraya da eşitlenir (`uygulama/bulut/KURULUM.md`). Haberler Bing'in herkese açık haber akışından okunur. Kullanıcı isterse aynı Wi-Fi'deki telefonundan anahtarlı bir adresle açabilir; uygulama internete açılmaz.
 
 Uygulama Türkçe ve İngilizce kullanılabilir; aydınlık ve karanlık görünümü vardır. İkisi de Ayarlar'dan değiştirilir. Claude Code olmadan da çalışır: o zaman günlük planı kendisi hazırlar, Claude'lu sohbetler kapalı kalır.
 
@@ -133,6 +133,8 @@ En fazla 8 kısa madde:
 - **Takvim**, **Günlük**, **Haberler:** ana sayfanın sağında haftalık takvim ve öne çıkan haberler durur. Bu hızlı erişim kartları seçilir, sürüklenerek ya da oklarla sıralanır, başlığına basınca küçülür; Son notlar kartında not yazılır, silinir ve bütün notlar açılır; nota basınca not pencerede açılır, metni ve adası orada değişir. Bugünün görevleri tutup sürüklenerek sıralanır; biten günlük ada sağ tıkla kaldırılır. Randevular ve sabit işler; gün sonu notları (Claude ertesi gün küçük öneriler yapabilir, sormadan uygulamaz); seçilen konuların haberleri, günde bir kez.
 - **Bildirimler:** sabah planı ve akşam kalan görevler ya da seri hatırlatması. Saatleri Ayarlar'da.
 - **Telefondan aç:** Ayarlar'da açılır; aynı Wi-Fi'deki telefondan anahtarlı adresle girilir. Windows güvenlik duvarı izin sorarsa "Özel ağlar" için izin verilmeli.
+- **Bulut:** bilgisayar kapalıyken de telefondan açmak isteyen, uygulamayı kendi Cloudflare hesabına kurar. Kullanıcı isterse `uygulama/bulut/KURULUM.md` dosyasını oku ve oradaki adımları uygula. Cloudflare girişini ve anahtarı yapıştırmayı kullanıcı kendisi yapar; anahtarı sohbete yazdırma.
+- **Alışveriş listesi:** ana sayfadaki kart. Virgülle birden çok şey yazılır, alınana basınca listeden çıkar. İstemeyen "Hızlı erişimi düzenle" ile kaldırır.
 - **Yedek:** Ayarlar'da tek dosyalık yedek indirilir ve geri yüklenir. Geri yüklemeden önce şu anki veriler `veri/yedek/` içine kopyalanır.
 
 Hedeflerin durumu `Notlar/` klasöründe her hedef için okunur bir dosya olarak da tutulur. Günlük yedekler `veri/yedek/` içindedir.

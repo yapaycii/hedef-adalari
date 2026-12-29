@@ -780,3 +780,8 @@ body.surukle .garden,.garden.birak{outline:2px dashed #0034d366;outline-offset:-
 .aytk .ayc{min-height:clamp(62px,calc((100dvh - 190px)/var(--hs) - 6px),140px)}
 }
 @media(prefers-reduced-motion:reduce){.boyt::before{transition:none}}
+/* ---------- alışveriş listesi: satırın tamamı düğmedir ---------- */
+.alisl{display:grid;max-height:44dvh}
+.alisl button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;min-height:44px;padding:6px 4px;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.alisl button:hover{background:#0034d30f}.alisl button:focus-visible{outline-offset:-2px}
+.alisl i{width:24px;height:24px;border-radius:50%;border:2px solid var(--blue)}.alisl button:hover i,.alisl button:active i{background:var(--blue)}

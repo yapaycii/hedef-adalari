@@ -16,6 +16,10 @@ Windows "bilgisayarınız korundu" derse **Ek bilgi**'ye, sonra **Yine de çalı
 
 Ayrıntılı kurulum ve sık sorulanlar zip'in içindeki `BENIOKU.txt` dosyasında.
 
+## Telefondan aç
+
+Telefonun evde aynı Wi-Fi'deyken **Ayarlar > Telefon**'dan açabilirsin. Bilgisayar kapalıyken de açmak istersen uygulamayı kendi ücretsiz Cloudflare hesabına kur: [adım adım anlatım](uygulama/bulut/KURULUM.md). Verin yalnız senin hesabına gider, Yapaycı'nın sunucusu yoktur.
+
 ## Güncelleme
 
 Uygulamada **Ayarlar > Uygulama > Güncellemeleri denetle**'ye bas. Yeni sürüm varsa **Güncellemeyi kur** ile tek tıkla kurulur. Hedeflerin, günlüğün ve notların olduğu gibi kalır.
@@ -36,6 +40,6 @@ Kod [MIT lisanslı](LICENSE): indirip kendi bilgisayarında değiştirebilir, ke
 
 Your goals for the year in one place. Each goal is an island that grows as you work. Every morning it suggests tasks for the time you have.
 
-**[Download Hedef-Adalari.zip](https://github.com/yapaycii/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)**, unzip it, move the **Hedef Adaları** folder to your desktop and double-click **Claude ile kur** (with Claude, needs a paid Claude plan) or **Claude olmadan kur** (without AI). Update from **Settings > App > Check for updates**. Your goals, journal and photos are stored on your computer. If you use Claude, your goals, task notes and journal entries are sent to your own Claude account to make your plan. The news topics you choose are searched on Bing. If you connect Gmail, the app reads your daily report and any email you press Reply on; that email's text is sent to your own Claude account so you can write the reply together. No email is sent without your approval.
+**[Download Hedef-Adalari.zip](https://github.com/yapaycii/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)**, unzip it, move the **Hedef Adaları** folder to your desktop and double-click **Claude ile kur** (with Claude, needs a paid Claude plan) or **Claude olmadan kur** (without AI). Update from **Settings > App > Check for updates**. Your goals, journal and photos are stored on your computer. If you use Claude, your goals, task notes and journal entries are sent to your own Claude account to make your plan. The news topics you choose are searched on Bing. If you connect Gmail, the app reads your daily report and any email you press Reply on; that email's text is sent to your own Claude account so you can write the reply together. No email is sent without your approval. To open the app on your phone while the computer is off, [set it up in your own free Cloudflare account](uygulama/bulut/KURULUM.md).
 
 Open source under the [MIT license](LICENSE): change it on your own computer and share your own version. Only Yapaycı writes to this repository; use **Fork** for your copy.

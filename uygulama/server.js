@@ -2,13 +2,14 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn } = require('child_process');
-const mail = require('./mail.js'), { haberGetir } = require('./haber.js'), { notlariYaz } = require('./notlar.js');
+const mail = require('./mail.js'), { haberGetir } = require('./haber.js'), { notlariYaz } = require('./notlar.js'), { birlestir, ayni } = require('./esitle.js');
 
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
 const PORT = +arg('port') || 4180, VERI = path.resolve(arg('veri') || path.join(__dirname, '..', 'veri')), PUB = path.join(__dirname, 'public'), FOTO = path.join(VERI, 'foto'), YEDEK = path.join(VERI, 'yedek');
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const SURUM = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'surum.json'), 'utf8')); } catch { return { surum: '0' }; } })();
-const F = { bildirim: path.join(VERI, 'bildirim.json'), baslangic: path.join(VERI, 'baslangic.json'), veri: path.join(VERI, 'veri.json'), posta: path.join(VERI, 'posta.json'), hesap: path.join(VERI, 'hesap.json'), ayar: path.join(VERI, 'ayar.json'), haber: path.join(VERI, 'haber.json'), kullanim: path.join(VERI, 'kullanim.json'), sabah: path.join(VERI, 'sabah.json'), cevap: path.join(VERI, 'cevap.json') };
+const F = { bildirim: path.join(VERI, 'bildirim.json'), baslangic: path.join(VERI, 'baslangic.json'), veri: path.join(VERI, 'veri.json'), posta: path.join(VERI, 'posta.json'), hesap: path.join(VERI, 'hesap.json'), ayar: path.join(VERI, 'ayar.json'), haber: path.join(VERI, 'haber.json'), kullanim: path.join(VERI, 'kullanim.json'), sabah: path.join(VERI, 'sabah.json'), cevap: path.join(VERI, 'cevap.json'), bulut: path.join(VERI, 'bulut.json'), bulutTaban: path.join(VERI, 'bulut-taban.json') };
+const BULUT_DOSYA = ['bulut.json', 'bulut-taban.json']; // bağlantı bu bilgisayara özel, yedeğe girmez
 const NOTLAR = path.resolve(arg('notlar') || path.join(VERI, '..', 'Notlar'));
 for (const d of [VERI, FOTO, YEDEK]) fs.mkdirSync(d, { recursive: true });
 
@@ -295,6 +296,41 @@ const telefonAdresleri = () => { const a = ayar(); return a.telefon && a.anahtar
 const cerez = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[0]));
 let notT; function notlariGuncelle(hemen) { clearTimeout(notT); const is = () => { try { const v = oku(F.veri, {}).veri; if (v) notlariYaz(NOTLAR, v); } catch (e) { console.error('notlar:', e.message); } }; if (hemen) is(); else notT = setTimeout(is, 3000); }
 
+/* ---------- bulut: kullanıcının kendi Cloudflare'indeki kopyayla eşitleme ---------- */
+let bulutAnahtar = null, bulutIsi = null, bulutT, bulutDurum = { zaman: null, hata: null }, sonEk = '';
+const bulutIstek = async (b, yol, veri) => {
+  let r; try { r = await fetch(b.adres + yol, { method: veri ? 'PUT' : 'GET', redirect: 'error', signal: AbortSignal.timeout(15e3), headers: { Authorization: 'Bearer ' + b.anahtar, ...(veri ? { 'Content-Type': 'application/json' } : {}) }, ...(veri ? { body: JSON.stringify(veri) } : {}) }); } catch { throw new Error('Buluta ulaşılamadı.'); }
+  const j = await r.json().catch(() => null); if (r.status === 401) throw new Error('Bulut anahtarı kabul edilmedi.');
+  if (!j || (!r.ok && r.status !== 409)) throw new Error(j?.hata || 'Buluttan beklenmeyen bir cevap geldi.'); return { ...j, kod: r.status };
+};
+async function bulutEsitle(b) {
+  for (let i = 0; i < 3; i++) {
+    const c = await bulutIstek(b, '/api/veri'); if (!Number.isInteger(c.rev) || (c.veri && !Array.isArray(c.veri.goals))) throw new Error('Buluttan beklenmeyen bir cevap geldi.');
+    // Buradan ikinci isteğe kadar bekleme yok: arada pencereden gelen kayıt kaybolmaz.
+    const l = oku(F.veri, { rev: 0, veri: null }), t = oku(F.bulutTaban, null), taban = t?.adres === b.adres ? t.veri : undefined;
+    const m = !c.veri ? l.veri : !l.veri ? c.veri : birlestir(taban, l.veri, c.veri);
+    if (!m) return;
+    if (!ayni(m, l.veri)) { if (l.veri) yaz(path.join(YEDEK, 'esitleme-oncesi.json'), l); yaz(F.veri, { rev: l.rev + 1, veri: m }); notlariGuncelle(); }
+    if (c.veri) yaz(F.bulutTaban, { adres: b.adres, veri: c.veri });
+    if (ayni(m, c.veri)) return;
+    if ((await bulutIstek(b, '/api/veri', { rev: c.rev, veri: m })).kod !== 409) return yaz(F.bulutTaban, { adres: b.adres, veri: m });
+  }
+  throw new Error('Bulut o sırada değişiyordu, birazdan yeniden denenecek.');
+}
+function bulutTik() {
+  const h = oku(F.bulut, null); if (!h) return Promise.resolve();
+  return bulutIsi ??= (async () => {
+    try {
+      const b = { adres: h.adres, anahtar: bulutAnahtar ??= h.duz ? h.anahtar : await sifreAc(h.anahtar) };
+      await bulutEsitle(b);
+      const ek = { dil: ayar().dil, surum: SURUM.surum, haber: oku(F.haber, HABER0), posta: fs.existsSync(F.hesap) ? { ...postaCevap(postaOku()), kullanici: '' } : null }, s = b.adres + JSON.stringify(ek);
+      if (s !== sonEk) { await bulutIstek(b, '/api/ek', ek); sonEk = s; }
+      bulutDurum = { zaman: new Date().toISOString(), hata: null };
+    } catch (e) { bulutDurum = { ...bulutDurum, hata: e.message }; } finally { bulutIsi = null; }
+  })();
+}
+const bulutSonra = () => { clearTimeout(bulutT); if (fs.existsSync(F.bulut)) bulutT = setTimeout(bulutTik, 2000); };
+
 /* ---------- HTTP ---------- */
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
 const FT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
@@ -329,7 +365,7 @@ async function isle(req, res) {
         if (!g.veri || !Array.isArray(g.veri.goals)) return json({ hata: 'Bozuk veri' }, 400);
         const yd = path.join(YEDEK, gun() + '.json');
         if (e.veri && !fs.existsSync(yd)) { yaz(yd, e); fs.readdirSync(YEDEK).filter(f => f.endsWith('.json')).sort().slice(0, -30).forEach(f => fs.unlinkSync(path.join(YEDEK, f))); }
-        yaz(F.veri, { rev: e.rev + 1, veri: g.veri }); notlariGuncelle(); return json({ rev: e.rev + 1 });
+        yaz(F.veri, { rev: e.rev + 1, veri: g.veri }); notlariGuncelle(); bulutSonra(); return json({ rev: e.rev + 1 });
       }
       case 'POST /api/foto': {
         const uz = FT[req.headers['content-type']]; if (!uz) return json({ hata: 'Sadece PNG, JPG, WebP ya da GIF ekleyebilirsin.' }, 415);
@@ -395,12 +431,22 @@ async function isle(req, res) {
         if (!/^https?:\/\//i.test(u) || !oku(F.haber, HABER0).konular.some(k => k.haber.some(h => h.u === u))) return json({ hata: 'Bu haber listede yok.' }, 400);
         tarayicidaAc(new URL(u).href); return json({ tamam: true });
       }
-      case 'GET /api/durum': { const k = oku(F.kullanim, {}), { anahtar, ...a } = ayar(); return json({ ...a, surum: SURUM.surum, yerel, telefonAdres: yerel ? telefonAdresleri() : [], claude: claudeVar(), posta: WIN && (ayar().posta === true || fs.existsSync(F.hesap) || (claudeVar() && oku(F.ayar, {}).posta !== false)), pwa: !!edgeUygulama(), bugun: k[gun()] || { n: 0, token: 0 }, hafta: Object.keys(k).sort().slice(-7).reduce((a, d) => ({ n: a.n + k[d].n, token: a.token + k[d].token }), { n: 0, token: 0 }), notlar: NOTLAR }); }
+      case 'GET /api/durum': { const k = oku(F.kullanim, {}), { anahtar, ...a } = ayar(); return json({ ...a, surum: SURUM.surum, yerel, telefonAdres: yerel ? telefonAdresleri() : [], claude: claudeVar(), ...(yerel ? { bulutBag: { adres: oku(F.bulut, null)?.adres || '', ...bulutDurum } } : {}), posta: WIN && (ayar().posta === true || fs.existsSync(F.hesap) || (claudeVar() && oku(F.ayar, {}).posta !== false)), pwa: !!edgeUygulama(), bugun: k[gun()] || { n: 0, token: 0 }, hafta: Object.keys(k).sort().slice(-7).reduce((a, d) => ({ n: a.n + k[d].n, token: a.token + k[d].token }), { n: 0, token: 0 }), notlar: NOTLAR }); }
       case 'POST /api/ayar': {
         const g = await J(), sinir = g.sinir | 0; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(g.saat) || sinir < 1 || sinir > 500) return json({ hata: 'Saati ve sınırı kontrol et.' }, 400);
         ayarYaz({ saat: g.saat, sinir, ...(['tr', 'en'].includes(g.dil) ? { dil: g.dil } : {}), ...(typeof g.bildirim === 'boolean' ? { bildirim: g.bildirim } : {}), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(g.aksam || '') ? { aksam: g.aksam } : {}) }); const { anahtar, ...a } = ayar(); return json(a);
       }
       case 'POST /api/telefon': { if (sadeceYerel()) return; const g = await J(); ayarYaz({ telefon: !!g.acik, ...(g.yenile ? { anahtar: crypto.randomBytes(6).toString('base64url') } : {}) }); telefonAyarla(); return json({ telefon: ayar().telefon, telefonAdres: telefonAdresleri() }); }
+      case 'POST /api/bulut': {
+        if (sadeceYerel()) return; const g = await J(); await bulutIsi;
+        if (g.kapat) { fs.rmSync(F.bulut, { force: true }); bulutAnahtar = null; bulutDurum = { zaman: null, hata: null }; return json({ tamam: true }); }
+        let a; try { a = new URL(String(g.adres || '').trim()); } catch { }
+        const anahtar = String(g.anahtar || '').trim();
+        if (!a || !(a.protocol === 'https:' || (a.protocol === 'http:' && a.hostname === '127.0.0.1')) || !/^[\x21-\x7e]{24,}$/.test(anahtar)) return json({ hata: 'Bulut adresini ve anahtarı kontrol et.' }, 400);
+        if (!(await bulutIstek({ adres: a.origin, anahtar }, '/api/ben')).bulut) return json({ hata: 'Bu adreste Hedef Adaları bulutu yok.' }, 400);
+        yaz(F.bulut, { adres: a.origin, ...(WIN ? { anahtar: await sifrele(anahtar) } : { anahtar, duz: true }) }); if (!WIN) fs.chmodSync(F.bulut, 0o600);
+        bulutAnahtar = anahtar; sonEk = ''; await bulutTik(); return bulutDurum.hata ? json({ hata: bulutDurum.hata }, 502) : json({ tamam: true });
+      }
       case 'POST /api/bildir': { if (sadeceYerel()) return; const g = await J(); bildir(kes(g.baslik, 80) || 'Hedef Adaları', kes(g.metin, 200)); return json({ tamam: true }); }
       case 'GET /api/guncelleme': return json(await guncellemeBak());
       case 'POST /api/guncelleme/kur': { if (sadeceYerel()) return; try { await guncellemeKur(); return json({ tamam: true }); } catch (e) { return json({ hata: e.message }, 400); } }
@@ -408,7 +454,7 @@ async function isle(req, res) {
       case 'GET /api/yedek': {
         if (sadeceYerel()) return;
         const dosyalar = {};
-        for (const f of fs.readdirSync(VERI)) if (f.endsWith('.json') && !['hesap.json', 'bildirim.json'].includes(f) && fs.statSync(path.join(VERI, f)).isFile()) dosyalar[f] = fs.readFileSync(path.join(VERI, f), 'utf8');
+        for (const f of fs.readdirSync(VERI)) if (f.endsWith('.json') && !['hesap.json', 'bildirim.json', ...BULUT_DOSYA].includes(f) && fs.statSync(path.join(VERI, f)).isFile()) dosyalar[f] = fs.readFileSync(path.join(VERI, f), 'utf8');
         // Telefon bağlantı anahtarı yedeğe girmez.
         if (dosyalar['ayar.json']) { try { const { anahtar, telefon, ...a } = JSON.parse(dosyalar['ayar.json']); dosyalar['ayar.json'] = JSON.stringify(a, null, 1); } catch { delete dosyalar['ayar.json']; } }
         for (const f of fs.readdirSync(FOTO)) dosyalar['foto/' + f] = 'base64:' + fs.readFileSync(path.join(FOTO, f)).toString('base64');
@@ -420,7 +466,7 @@ async function isle(req, res) {
         const g = await J(5e8), D_ = g.dosyalar;
         if (g.uygulama !== 'hedef-adalari' || !D_ || typeof D_ !== 'object') return json({ hata: 'Bu dosya bir Hedef Adaları yedeği değil.' }, 400);
         const adlar = Object.keys(D_);
-        if (!adlar.every(a => (/^[\w.-]+\.json$/.test(a) && a !== 'hesap.json') || /^foto\/[\w-]+\.(png|jpg|webp|gif)$/.test(a)) || !adlar.every(a => typeof D_[a] === 'string')) return json({ hata: 'Yedek dosyasında beklenmeyen bir şey var, yüklemedim.' }, 400);
+        if (!adlar.every(a => (/^[\w.-]+\.json$/.test(a) && a !== 'hesap.json' && !BULUT_DOSYA.includes(a)) || /^foto\/[\w-]+\.(png|jpg|webp|gif)$/.test(a)) || !adlar.every(a => typeof D_[a] === 'string')) return json({ hata: 'Yedek dosyasında beklenmeyen bir şey var, yüklemedim.' }, 400);
         try { if (!Array.isArray(JSON.parse(D_['veri.json']).veri.goals)) throw 0; } catch { return json({ hata: 'Yedekte hedef verisi bulunamadı.' }, 400); }
         // Önce şu anki verinin kopyası alınır; hiçbir şey silinmez.
         const yd = path.join(YEDEK, 'geri-yukleme-oncesi-' + new Date().toISOString().replace(/[:.]/g, '-'));
@@ -429,7 +475,7 @@ async function isle(req, res) {
         for (const f of fs.readdirSync(FOTO)) fs.copyFileSync(path.join(FOTO, f), path.join(yd, 'foto', f));
         const { telefon, anahtar } = ayar();
         for (const a of adlar) { const v = D_[a], hedef = path.join(VERI, ...a.split('/')); if (v.startsWith('base64:')) fs.writeFileSync(hedef, Buffer.from(v.slice(7), 'base64')); else fs.writeFileSync(hedef, v); }
-        ayarYaz({ telefon, anahtar }); notlariGuncelle(); telefonAyarla(); return json({ tamam: true, oncesi: yd });
+        ayarYaz({ telefon, anahtar }); notlariGuncelle(); bulutSonra(); telefonAyarla(); return json({ tamam: true, oncesi: yd });
       }
       case 'POST /api/kapat': if (sadeceYerel()) return; notlariGuncelle(true); json({ tamam: true }); return setTimeout(() => process.exit(0), 200);
     }
@@ -497,4 +543,4 @@ sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
   http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { if (o.includes('hedef-adalari')) { pencereAc(); setTimeout(() => process.exit(0), 1500); } else { console.error(`${PORT} numaralı kapı başka bir programda.`); process.exit(1); } }); }).on('error', () => process.exit(1));
 });
-sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Hedef Adaları: http://127.0.0.1:${PORT}`); pencereAc(); notlariGuncelle(); telefonAyarla(); tik(); setInterval(tik, 60e3); });
+sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Hedef Adaları: http://127.0.0.1:${PORT}`); Promise.race([bulutTik(), new Promise(r => setTimeout(r, 4000))]).then(pencereAc); notlariGuncelle(); telefonAyarla(); tik(); setInterval(tik, 60e3); setInterval(bulutTik, 60e3); });

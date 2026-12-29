@@ -1,6 +1,6 @@
 {
- "surum": "1.10.1",
+ "surum": "1.11.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Hata düzeltmeleri: \"Geri al\" yalnız son değişikliği geri alır. Hedef yokken \"Bugünü planla\" ilk hedefini ekletir. Silinen hedefin program görevleri listede kalmaz. Seri alevi adayı kapatmaz. Edge olmayan bilgisayarda da açılır.",
- "notlar_en": "Fixes: \"Undo\" only reverts the last change. \"Plan today\" helps you add your first goal. Program tasks of a deleted goal no longer stay in the list. The streak flame no longer covers its island. Opens without Edge too. The mail screen is fully in English."
+ "notlar": "Yeni: uygulamayı kendi Cloudflare hesabına kurup bilgisayar kapalıyken de telefondan açabilirsin (Ayarlar > Telefon > Bulut, anlatımı orada). İki taraf kendiliğinden eşitlenir. Ana sayfaya alışveriş listesi geldi; istemezsen Hızlı erişimi düzenle ile kaldır.",
+ "notlar_en": "New: set the app up in your own Cloudflare account and open it on your phone even when the computer is off (Settings > Phone > Cloud, with a guide). Both sides sync by themselves. There is also a shopping list on the home page; you can remove it by editing quick access."
 }

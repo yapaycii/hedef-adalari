@@ -32,21 +32,21 @@ const baslangic = (bugun, hazir) => ({
 /* ---------- durum ve kayıt ---------- */
 let D, rev = 0, P = { rapor: null }, U = { scr: 'bugun', goal: null, today: iso(new Date()), hafta: 0, edit: null, pop: null, gain: '', anim: null, jday: null, ay: 0, gunSec: null, haber: null, durum: { saat: '09:00', sinir: 40, bugun: { n: 0, token: 0 }, hafta: { n: 0, token: 0 } }, add: { t: '', w: '', min: 15 }, ac: new Set(), nf: '', nara: '' };
 const api = async (yol, o = {}) => {
-  let r; try { r = await fetch('/api/' + yol, o.body !== undefined && !(o.body instanceof Blob) ? { method: 'POST', ...o, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dil: DIL, ...o.body }) } : o); } catch { throw new Error(tx('Uygulama kapalı görünüyor. Masaüstündeki Hedef Adaları kısayoluyla yeniden aç.')); }
+  let r; try { r = await fetch('/api/' + yol, o.body !== undefined && !(o.body instanceof Blob) ? { method: 'POST', ...o, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dil: DIL, ...o.body }) } : o); } catch { throw new Error(tx(U.durum.bulut ? 'İnternet bağlantısı yok gibi görünüyor.' : 'Uygulama kapalı görünüyor. Masaüstündeki Hedef Adaları kısayoluyla yeniden aç.')); }
   const j = await r.json(); if (!r.ok) throw Object.assign(new Error(tx(j.hata || 'Bir sorun oldu')), { kod: r.status }); return j;
 };
-let kt, kayitZinciri = Promise.resolve(), bekliyor = false;
+let kt, kayitZinciri = Promise.resolve(), bekliyor = false, alisYeni = []; // alisYeni: henüz kaydedilmemiş alışverişler; başka cihaz araya girerse yeniden eklenir
 // "Geri al" verinin o anki tam kopyasına döner; araya başka bir değişiklik girince kapanır, yoksa onu da geri alırdı.
 const geriKapat = () => { const e = $('#toast.eylem'); if (e) e.classList.remove('on', 'eylem'); };
 const save = () => { bekliyor = true; U.geri = null; geriKapat(); clearTimeout(kt); kt = setTimeout(kaydet, 250); };
 function kaydet() {
   clearTimeout(kt);
   return kayitZinciri = kayitZinciri.then(async () => {
-    if (!bekliyor) return; bekliyor = false;
+    if (!bekliyor) return; bekliyor = false; const yeni = alisYeni; alisYeni = [];
     try { rev = (await api('veri', { method: 'PUT', body: { rev, veri: D } })).rev; $('#hata').hidden = true; }
     catch (e) {
-      if (e.kod === 409) { await yukle(); draw(); toast(tx('Başka bir pencerede değişiklik vardı, son hali yüklendi')); }
-      else { bekliyor = true; $('#hata').textContent = tx('Kaydedilemedi: ') + e.message; $('#hata').hidden = false; clearTimeout(kt); kt = setTimeout(kaydet, 5000); }
+      if (e.kod === 409) { const x = [...yeni, ...alisYeni].filter(y => D.alisveris?.some(z => z.id === y.id)); alisYeni = x; await yukle(); if (x.length) { (D.alisveris ??= []).push(...x); save(); } draw(); toast(tx('Başka bir pencerede değişiklik vardı, son hali yüklendi')); }
+      else { alisYeni = [...yeni, ...alisYeni]; bekliyor = true; $('#hata').textContent = tx('Kaydedilemedi: ') + e.message; $('#hata').hidden = false; clearTimeout(kt); kt = setTimeout(kaydet, 5000); }
     }
   });
 }
@@ -572,7 +572,7 @@ const HSORU = ['Bana haftalık bir çalışma düzeni kur', 'Eşikler gerçekçi
 const haftaGunu = d => (dt(d).getDay() + 6) % 7 + 1, haftalikPlan = id => D.plans.filter(p => p.g === id && p.haftalik).sort((a, b) => haftaGunu(a.date) - haftaGunu(b.date) || (a.saat || '').localeCompare(b.saat || ''));
 function hsIc(g) {
   const h = hs(g.id), L = g.sohbet || [];
-  if (U.durum.claude === false) return `<h2>${tx('Bu hedefi Claude ile konuş')}</h2><p class="soft">${tx('Claude Code bu bilgisayarda kurulu olmadığı için planlama sohbeti kapalı. Kurarsan burada Claude ile haftalık düzen kurabilirsin.')}</p>`;
+  if (U.durum.claude === false) return `<h2>${tx('Bu hedefi Claude ile konuş')}</h2><p class="soft">${tx(U.durum.bulut ? 'Claude ile planlama bilgisayarında çalışır.' : 'Claude Code bu bilgisayarda kurulu olmadığı için planlama sohbeti kapalı. Kurarsan burada Claude ile haftalık düzen kurabilirsin.')}</p>`;
   return `<div class="row sb"><h2>${tx('Bu hedefi Claude ile konuş')}</h2>${L.length ? `<button class="lite" data-a="hstemiz" data-v="${esc(g.id)}" ${h.bekle ? 'disabled' : ''}>${tx('Sohbeti temizle')}</button>` : ''}</div>
   ${L.length ? `<div class="log hlog" aria-live="polite">${L.map(m => m.not ? `<p class="small soft hnot">${esc(tx(m.x))}</p>` : `<div class="msg ${m.me ? 'me' : ''}">${esc(m.x)}</div>`).join('')}${h.bekle ? `<div class="msg soft">${tx('Düşünüyor, yarım dakika kadar sürebilir…')}</div>` : ''}</div>` : `${mad('Çalışma düzenini ve eşikleri birlikte planlayın.', 'Öneriler sen onaylayınca uygulanır.')}<div class="row">${HSORU.map(c => `<button class="lite" data-a="hssor" data-v="${c}">${c}</button>`).join('')}</div>`}
   ${h.hata ? `<p class="err">${esc(h.hata)}</p>` : ''}${L.length && !h.bekle && !g.oneri ? `<div class="row"><button class="lite" data-a="hssor" data-v="${tx('Son yaptıklarıma bak, planı şimdiki durumuma göre güncelle')}">${tx('Planı son duruma göre güncelle')}</button></div>` : ''}${g.oneri && !h.bekle ? oneriKart(g, g.oneri) : ''}${U.geri?.id === g.id ? `<div class="row"><span class="res">${tx('Plan uygulandı.')}</span><button class="lite" data-a="hsgeri">${tx('Geri al')}</button></div>` : ''}
@@ -694,8 +694,8 @@ function sec(i) {
 
 /* ---------- olaylar ---------- */
 document.addEventListener('click', e => {
-  const ml = e.target.closest('a.ml'); if (ml) { e.preventDefault(); api('posta/ac', { body: { u: ml.getAttribute('href') } }).catch(x => { toast(x.message); window.open(ml.href, '_blank', 'noopener'); }); return; }
-  const h = e.target.closest('a.hb'); if (h) { e.preventDefault(); api('haber/ac', { body: { u: h.getAttribute('href') } }).catch(x => { toast(x.message + ' ' + tx('Varsayılan tarayıcıda açılıyor.')); window.open(h.href, '_blank', 'noopener'); }); return; }
+  const ml = e.target.closest('a.ml'); if (ml && !U.durum.bulut) { e.preventDefault(); api('posta/ac', { body: { u: ml.getAttribute('href') } }).catch(x => { toast(x.message); window.open(ml.href, '_blank', 'noopener'); }); return; }
+  const h = e.target.closest('a.hb'); if (h && !U.durum.bulut) { e.preventDefault(); api('haber/ac', { body: { u: h.getAttribute('href') } }).catch(x => { toast(x.message + ' ' + tx('Varsayılan tarayıcıda açılıyor.')); window.open(h.href, '_blank', 'noopener'); }); return; }
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const { a, v } = b.dataset;
   U.pop = null; U.gain = ''; A[a](v, b); if (SESSIZ.has(a)) return; draw();
   [...document.querySelectorAll(`[data-a="${a}"]`)].find(x => x.dataset.v === v)?.focus({ preventScroll: true });
@@ -733,6 +733,7 @@ const F = {
   hnotf: f => { const g = G(f.dataset.g), x = $('#ntx').value.trim(); if (!g || !x) return; (g.notlar ??= []).push({ id: uid(), d: U.today, x }); if (U.notTaslak) delete U.notTaslak[g.id]; save(); draw(); },
   konuf: () => { const x = $('#kn').value.trim(); if (x && !D.topics.includes(x)) D.topics.push(x); save(); draw(); $('#kn').focus(); kaydet().then(() => haberAl(true)).then(() => { if (U.scr === 'haber') { const y = $('#kn')?.value; draw(); $('#kn').value = y || ''; $('#kn').focus({ preventScroll: true }); } }); },
   ayarf: async () => { const dil = $('#adil').value; try { Object.assign(U.durum, await api('ayar', { body: { saat: $('#as').value, sinir: +$('#al').value, dil, bildirim: $('#abil').checked, aksam: $('#aaks').value } })); if (dil !== DIL) { await kaydet(); return location.reload(); } $('#dlg').close(); draw(); toast('Ayarlar kaydedildi'); } catch (e) { toast(e.message); } },
+  bulutf: async f => { const b = f.querySelector('button'), h = $('#bue'); b.disabled = true; h.hidden = true; try { await kaydet(); await api('bulut', { body: { adres: $('#bua').value, anahtar: $('#bus').value } }); await yukle(); draw(); A.kapat('telefon'); toast(tx('Buluta bağlandı')); } catch (e) { h.textContent = e.message; h.hidden = false; b.disabled = false; } },
   hesf: async f => { const b = f.querySelector('button'), h = $('#hese'); b.disabled = true; b.textContent = 'Deneniyor…'; h.hidden = true; try { P = await api('posta/hesap', { body: { kullanici: $('#hk').value, sifre: $('#hs').value } }); draw(); toast(P.rapor ? 'Gmail bağlandı, raporun geldi' : 'Gmail bağlandı. Henüz rapor bulunamadı.'); } catch (e) { h.textContent = e.message; h.hidden = false; b.disabled = false; b.textContent = 'Bağla'; } },
   yapf: async () => { try { P = await api('posta/yapistir', { body: { metin: $('#yap').value } }); draw(); } catch (e) { $('#yape').textContent = e.message; $('#yape').hidden = false; } }
 };
@@ -748,6 +749,7 @@ document.addEventListener('input', e => {
   if (id === 'pgm') { PS(U.goal).metin = value; return; }
   if (id === 'ntx' && U.goal) { (U.notTaslak ??= {})[U.goal] = value; return; }
   if (id === 'ynt') { (U.notTaslak ??= {})[''] = value; return; }
+  if (id === 'alx') { U.alisTaslak = value; return; }
   if (id === 'hzn') { (U.notTaslak ??= {}).hizli = value; return; }
   if (id === 'nara') { U.nara = value; $('#nliste').innerHTML = notListe(); return; }
   if (id === 'note') sayfa().note = value; else if (/^q\d$/.test(id)) sayfa().q[+id[1]] = value; else { if (id === 'addt') U.add.t = value; if (id === 'addw') U.add.w = value; if (id === 'addm') U.add.min = value; return; } save();
@@ -873,7 +875,8 @@ function geriAlToast(y, msg) {
   e.querySelector('.tgeri').onclick = () => { clearTimeout(tt); D = JSON.parse(y); save(); draw(); toast('Geri alındı'); };
   tt = setTimeout(() => e.classList.remove('on', 'eylem'), 6000);
 }
-for (const [k, m] of Object.entries({ adasil: 'Ada kaldırıldı, görev bitmiş sayılıyor', drop: 'Görev plandan çıkarıldı', hafsil: 'Silindi', sablonsil: 'Silindi', plansil: 'Plan silindi', konusil: 'Konu silindi', fotosil: 'Fotoğraf silindi', gnotsil: 'Not silindi', notsil: 'Not silindi' })) {
+A.alissil = v => { D.alisveris = (D.alisveris || []).filter(x => x.id !== v); save(); };
+for (const [k, m] of Object.entries({ alissil: 'Listeden çıkarıldı', adasil: 'Ada kaldırıldı, görev bitmiş sayılıyor', drop: 'Görev plandan çıkarıldı', hafsil: 'Silindi', sablonsil: 'Silindi', plansil: 'Plan silindi', konusil: 'Konu silindi', fotosil: 'Fotoğraf silindi', gnotsil: 'Not silindi', notsil: 'Not silindi' })) {
   const f = A[k]; if (f) A[k] = (...x) => { const y = JSON.stringify(D), r = f(...x); geriAlToast(y, m); return r; };
 }
 document.addEventListener('click', e => { for (const m of document.querySelectorAll('details.tmenu[open]')) if (!m.contains(e.target) || e.target.closest('.tmenu-ic button')) m.open = false; });
@@ -1013,11 +1016,13 @@ function yeniSurumVar() { const y = localStorage.getItem('hedef-yeni'); if (!y |
 A.yenisurum = async () => { await A.kapat('uyg'); setTimeout(() => document.querySelector('#dlg [data-a=guncbak]')?.click(), 150); }; SESSIZ.add('yenisurum');
 
 /* ---------- 1.4.0: hızlı erişim ---------- */
-const HIZLI = [['bugun', 'Bugünün görevleri'], ['takvim', 'Haftalık takvim'], ['posta', 'Sabah postası'], ['haber', 'Öne çıkan haberler'], ['ozet', 'Bu haftanın özeti'], ['gunluk', 'Bugünün günlüğü'], ['notlar', 'Son notlar']];
+const HIZLI = [['bugun', 'Bugünün görevleri'], ['alis', 'Alışveriş listesi'], ['takvim', 'Haftalık takvim'], ['posta', 'Sabah postası'], ['haber', 'Öne çıkan haberler'], ['ozet', 'Bu haftanın özeti'], ['gunluk', 'Bugünün günlüğü'], ['notlar', 'Son notlar']];
 // D.hizliB: liste bugün kartı geldikten sonra kaydedildi. Daha eski düzende kart en üste eklenir.
-const hizliListe = () => D.hizli ? D.hizliB ? D.hizli : ['bugun', ...D.hizli] : ['bugun', 'takvim', ...(P.bagli ? ['posta'] : []), 'haber'];
+// D.hizliA: liste alışveriş kartı geldikten sonra kaydedildi. Daha eski düzende kart Bugün'ün hemen arkasına girer.
+const hizliListe = () => { const L = D.hizli ? D.hizliB ? D.hizli : ['bugun', ...D.hizli] : ['bugun', 'takvim', ...(P.bagli ? ['posta'] : []), 'haber'], i = L.indexOf('bugun') + 1; return D.hizliA ? L : [...L.slice(0, i), 'alis', ...L.slice(i)]; };
 const HIZLI_KART = {
   bugun: bugunKart, takvim, haber: oneCikan,
+  alis: () => { const L = D.alisveris || []; return `<section class="card stack"><h2>${tx('Alışveriş listesi')}${L.length ? ` <span class="small soft">${L.length}</span>` : ''}</h2><form id="alisf" class="row hznf"><input id="alx" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="${tx('Süt, ekmek, yumurta')}" aria-label="${tx('Alınacak şey')}" value="${esc(U.alisTaslak)}" required><button>${tx('Ekle')}</button></form>${L.length ? `<div class="alisl kay" id="alisl">${[...L].reverse().map(x => `<button type="button" data-a="alissil" data-v="${esc(x.id)}" aria-label="${esc(x.t)}: ${tx('alındı, listeden çıkar')}"><i aria-hidden="true"></i><span>${esc(x.t)}</span></button>`).join('')}</div>` : `<p class="soft">${tx('Liste boş.')}</p>`}</section>`; },
   posta: () => { const cevap = mailSay(P.rapor?.bolum.filter(b => aciliyet(b) < 2) || []); return `<section class="card mail">${squig}<h2>${tx('Sabah postası')}</h2><p>${P.rapor ? cevap ? tx('{0} konu senden işlem bekliyor.', cevap) : tx('Acil bir şey yok.') : P.bagli ? tx('Henüz rapor gelmedi.') : tx('Gmail henüz bağlı değil.')}</p><button data-a="scr" data-v="posta">${P.rapor || P.bagli ? tx('Raporu oku') : tx('Bağla')}</button></section>`; },
   ozet: () => { const H = haftaVeri(haftaBasi(U.today)), en = Object.entries(H.hd).sort((x, y) => y[1] - x[1])[0]; return `<section class="card stack"><h2>${tx('Haftanın özeti')}</h2><p class="soft">${H.n ? tx('{0} görev bitirdin, {1} çalıştın.', H.n, kisaSure(H.dk)) + (en ? ' ' + tx('En çok: {0}.', esc(G(en[0])?.name || tx('Günlük|ada'))) : '') : tx('Bu hafta henüz görev bitirmedin.')}</p><div><button data-a="scr" data-v="ozet">${tx('Özeti aç')}</button></div></section>`; },
   gunluk: () => { const j = D.journal[U.today], y = j ? gunlukYazi(j) : ''; return `<section class="card stack"><h2>${tx('Bugünün günlüğü')}</h2><p class="soft">${y ? esc(y.replace(/\s+/g, ' ').slice(0, 140)) + (y.length > 140 ? '…' : '') : tx('Bugün henüz yazmadın.')}</p><div><button data-a="scr" data-v="gunluk">${y ? tx('Günlüğü aç') : tx('Günlüğe yaz')}</button></div></section>`; },
@@ -1030,6 +1035,10 @@ const hizliKartlar = () => hizliListe().filter(k => HIZLI_KART[k] && (k !== 'pos
 }).join('');
 A.nothepsi = () => { D.notHepsi = !D.notHepsi; save(); };
 A.hkucult = k => { const L = D.hizliK || []; D.hizliK = L.includes(k) ? L.filter(x => x !== k) : [...L, k]; save(); };
+F.alisf = () => { // virgülle birden çok şey yazılır; "1,5 lt süt" bölünmez
+  const L = $('#alx').value.split(/,(?!\d)/).map(x => x.trim()).filter(Boolean).map(t => ({ id: uid(), t })); if (!L.length) return;
+  (D.alisveris ??= []).push(...L); alisYeni.push(...L); U.alisTaslak = ''; save(); draw(); $('#alx').focus({ preventScroll: true });
+};
 F.hznf = () => { const x = $('#hzn').value.trim(); if (!x) return; (D.notlar ??= []).push({ id: uid(), d: U.today, x }); if (U.notTaslak) delete U.notTaslak.hizli; save(); draw(); $('#hzn').focus({ preventScroll: true }); toast('Not kaydedildi'); };
 const KART = 'text/hedef-kart', kartTemizle = () => document.querySelectorAll('.hzk.ust,.hzk.alt').forEach(x => x.classList.remove('ust', 'alt'));
 const kartAlt = (h, e) => { const r = h.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
@@ -1039,7 +1048,7 @@ for (const olay of ['dragenter', 'dragover']) document.addEventListener(olay, e 
 document.addEventListener('dragend', kartTemizle);
 document.addEventListener('drop', e => {
   const k = e.dataTransfer.getData(KART), h = e.target.closest?.('.hzk'); if (!k || !h) return; e.preventDefault(); kartTemizle(); if (h.dataset.k === k) return;
-  const L = hizliListe().filter(x => x !== k); L.splice(L.indexOf(h.dataset.k) + (kartAlt(h, e) ? 1 : 0), 0, k); D.hizli = L; D.hizliB = true; save(); draw();
+  const L = hizliListe().filter(x => x !== k); L.splice(L.indexOf(h.dataset.k) + (kartAlt(h, e) ? 1 : 0), 0, k); D.hizli = L; D.hizliB = D.hizliA = true; save(); draw();
 });
 A.hizliduz = () => {
   const L = hizliListe(), S = [...L.map(k => HIZLI.find(x => x[0] === k)).filter(Boolean), ...HIZLI.filter(([k]) => !L.includes(k))].filter(([k]) => k !== 'posta' || U.durum.posta);
@@ -1059,7 +1068,7 @@ document.addEventListener('contextmenu', e => {
   sagKapat(); if (!e.target.closest?.('.garden')) return; e.preventDefault(); adaMenu(e.clientX, e.clientY, T(e.target.closest('.isle[data-a=gbilgi]')?.dataset.v), true);
 });
 document.addEventListener('click', e => { if (e.button === 0 && !e.target.closest('[data-a=eklemenu]')) sagKapat(); }); document.addEventListener('scroll', sagKapat, true); document.addEventListener('keydown', e => { if (e.key === 'Escape') sagKapat(); });
-F.hizlif = f => { D.hizli = [...f.querySelectorAll('input[name=h]:checked')].map(x => x.value); D.hizliB = true; save(); $('#dlg').close(); draw(); };
+F.hizlif = f => { D.hizli = [...f.querySelectorAll('input[name=h]:checked')].map(x => x.value); D.hizliB = D.hizliA = true; save(); $('#dlg').close(); draw(); };
 
 /* ---------- 1.5.0: maili Claude ile anla ve cevapla ---------- */
 let M = null; // açık cevap penceresi
