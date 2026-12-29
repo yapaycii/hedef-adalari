@@ -29,7 +29,7 @@ const EN = {
   "Ada kaldırıldı, görev bitmiş sayılıyor": "Island removed, the task still counts as done",
   /* 1.7.0 */
   "Hızlı not yaz": "Write a quick note",
-  'Kartı tutup istediğin yere sürükle ya da oklarla taşı.': 'Drag a card anywhere you like, or move it with the arrows.', 'sola taşı': 'move left', 'sağa taşı': 'move right', 'Gizle': 'Hide', 'Bitti': 'Done', 'Kendiliğinden diz': 'Arrange automatically', 'Alışveriş listesi': 'Shopping list', 'Süt, ekmek, yumurta': 'Milk, bread, eggs', 'Alınacak şey': 'Item to buy', 'alındı, listeden çıkar': 'bought, remove from list', 'Liste boş.': 'The list is empty.', 'Listeden çıkarıldı': 'Removed from the list',
+  'Kartı tut, istediğin yere sürükle ve bırak.': 'Hold a card, drag it anywhere you like and drop it.', 'sola taşı': 'move left', 'sağa taşı': 'move right', 'Gizle': 'Hide', 'Bitti': 'Done', 'Kendiliğinden diz': 'Arrange automatically', 'Alışveriş listesi': 'Shopping list', 'Süt, ekmek, yumurta': 'Milk, bread, eggs', 'Alınacak şey': 'Item to buy', 'alındı, listeden çıkar': 'bought, remove from list', 'Liste boş.': 'The list is empty.', 'Listeden çıkarıldı': 'Removed from the list',
   "Büyüt": "Expand",
   "Küçült": "Collapse",
   "yukarı taşı": "move up",

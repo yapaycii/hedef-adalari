@@ -696,8 +696,6 @@ body:has(#zmn:not([hidden]))>#toast{bottom:212px}}
 
 /* ---------- 1.7.0: hızlı erişim kartları taşınır, küçülür; sağ tık menüsü ---------- */
 .hzk{position:relative;min-width:0}
-.hzk.ust::before,.hzk.alt::after{content:"";position:absolute;left:8px;right:8px;height:3px;border-radius:3px;background:var(--blue)}
-.hzk.ust::before{top:-9px}.hzk.alt::after{bottom:-9px}
 .hzb{min-width:0}
 .hzb button{display:flex;align-items:center;gap:6px;background:none;border-radius:10px;padding:4px 8px 4px 2px;margin:-4px 0 -4px -6px;min-height:0;font:inherit;color:inherit;text-align:left;cursor:grab}
 .hzb button:hover,[data-tema=koyu] .hzb button:hover{background:#0034d312}
@@ -706,16 +704,22 @@ body:has(#zmn:not([hidden]))>#toast{bottom:212px}}
 .hzb [aria-expanded=true] .i{transform:rotate(90deg)}
 .hznf{flex-wrap:nowrap;align-items:center;gap:8px}
 .hznf>:first-child{flex:1;min-width:0}
-.hzd .kyuk .i{transform:rotate(-90deg)}.hzd .kasg .i{transform:rotate(90deg)}
-/* düzenleme: kart tek satır başlık ve oklar; kenardaki kartın gidemeyeceği ok soluk */
-.hzd{gap:8px;cursor:grab}.hzd b{display:flex;align-items:center;gap:8px;min-width:0}.hzd b .i{color:var(--soft);stroke-width:3;flex:none}
-.hzk:first-child>.hzd .kyuk,.hzk:last-child>.hzd .kasg,.hzsut>:first-child .ksol,.hzsut>:last-child .ksag{opacity:.35;pointer-events:none}
+.kyuk .i{transform:rotate(-90deg)}.kasg .i{transform:rotate(90deg)}
+/* düzenleme: kart olduğu gibi görünür, tamamı tutamaktır; oklar kart seçilince çıkar */
+.hzd{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:24px;outline:2px dashed #0034d355;outline-offset:-1px}[data-tema=koyu] .hzd{outline-color:#8fa8ff66}
+.hzd:focus{outline:2px solid var(--blue)}
+.hzd .hzb .i{display:none}
+.hzx{position:absolute;top:10px;right:10px;box-shadow:0 1px 6px #0b1b4526}
+.hzok{position:absolute;left:50%;bottom:-20px;translate:-50% 0;display:none;gap:4px;padding:4px;border-radius:999px;background:var(--card);box-shadow:0 4px 16px #0b1b4533;z-index:4}
+.hzd:focus-within .hzok{display:flex}.hzd:focus-within{z-index:4}
+.hzk:first-child .kyuk,.hzk:last-child .kasg,.hzsut>:first-child .ksol,.hzsut>:last-child .ksag{opacity:.35;pointer-events:none}
 .hzsut>:only-child :is(.ksol,.ksag){display:none}
-.hzk.tasin{opacity:.45}
-.hzsut{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-bottom:14px}
-.hzsut>div{display:flex;flex-direction:column;gap:14px;min-width:0;border-radius:20px}
-.hzust{margin-bottom:14px}.hzust~.hzsut>div{min-height:160px;outline:2px dashed #0034d340;outline-offset:4px}[data-tema=koyu] .hzust~.hzsut>div{outline-color:#8fa8ff55}
-.hzsut>.hedef{outline:3px solid var(--blue)!important;outline-offset:4px}
+.hzk.tasin{position:fixed;z-index:60;pointer-events:none;scale:1.03;opacity:.96;border-radius:24px;box-shadow:0 18px 44px #0b1b4555}.hzk.tasin .hzok{display:none}
+.hzbos{border-radius:24px;background:#0034d312;outline:2px dashed var(--blue);outline-offset:-2px;flex:none}[data-tema=koyu] .hzbos{background:#8fa8ff1c}
+.hzsut{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-bottom:14px}
+.hzsut>div{display:flex;flex-direction:column;gap:14px;min-width:0;border-radius:24px}
+.hzust{display:contents}.hzust>.sb{position:sticky;top:0;z-index:5;padding:10px 0;background:var(--cream)}.hzust>:last-child{margin:4px 0 14px}
+.hzust~.hzsut>div,.tasiyor .hzsut>div{min-height:160px}.hzust~.hzsut>div:empty,.tasiyor .hzsut>div:empty{outline:2px dashed #0034d340;outline-offset:-2px}[data-tema=koyu] .hzsut>div:empty{outline-color:#8fa8ff55}
 #sagm{position:fixed;right:auto;top:auto;z-index:70;min-width:180px}
 @media(pointer:coarse){.hzb button,#sagm button,.hznf>button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.hzb .i{transition:none}}
