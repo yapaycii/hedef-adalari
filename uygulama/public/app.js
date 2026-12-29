@@ -490,6 +490,7 @@ function draw() {
   const kay = U.cizili === U.scr ? [...document.querySelectorAll('#main .kay')].map(e => [e.id, e.scrollTop]) : []; U.cizili = U.scr;
   $('#main').innerHTML = V[U.scr](); kartDiz(); hsKaydir(); for (const [id, y] of kay) if (y && $('#' + id)) $('#' + id).scrollTop = y; // liste kendi içinde kaydığı yerde kalır
   if (U.anim) { const u = $(`[data-s="${U.anim[0]}"]`); if (u) { const w = u.style.width; u.style.transition = 'none'; u.style.width = U.anim[1] + '%'; u.offsetWidth; u.style.transition = ''; u.style.width = w; } U.anim = null; }
+  const kz = $('.gain'); if (kz) { const k = kz.closest('.kay').getBoundingClientRect(), a = kz.parentElement.getBoundingClientRect(), o = a.left + a.width / 2; kz.style.maxWidth = `${Math.min(180, k.width)}px`; const y = kz.offsetWidth / 2; kz.style.marginLeft = `${Math.max(k.left + y, Math.min(k.right - y, o)) - o}px`; } // kenardaki adanın yazısı bahçeden taşmasın
   if (U.pop && U.scr === 'bugun') $('.garden').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   if (U.hpop && $('#dlg').open && $('#dlg').classList.contains('hpopw')) hpopCiz();
   seciliGorev();
