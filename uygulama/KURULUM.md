@@ -9,12 +9,12 @@ Kişisel hedef uygulaması. Kullanıcının yıllık hedefleri birer ada olarak 
 
 Uygulama yalnızca bu bilgisayarda çalışır (adres: `http://127.0.0.1:4180`). Veriler kök klasördeki `veri/` klasöründe durur. Planlama için hedefler, görev notları ve günlük yazıları kullanıcının Claude hesabına gönderilir. Kullanıcı isterse uygulamayı kendi Cloudflare hesabına da kurar; o zaman veriler oraya da eşitlenir (`uygulama/bulut/KURULUM.md`). Haberler Bing'in herkese açık haber akışından okunur. Kullanıcı isterse aynı Wi-Fi'deki telefonundan anahtarlı bir adresle açabilir; uygulama internete açılmaz.
 
-Uygulama Türkçe ve İngilizce kullanılabilir; aydınlık ve karanlık görünümü vardır. İkisi de Ayarlar'dan değiştirilir. Claude Code olmadan da çalışır: o zaman günlük planı kendisi hazırlar, Claude'lu sohbetler kapalı kalır.
+Uygulama Türkçe ve İngilizce kullanılabilir; dili Ayarlar'dan değişir. Claude Code olmadan da çalışır: o zaman günlük planı kendisi hazırlar, Claude'lu sohbetler kapalı kalır.
 
 ## Kök klasörde ne var
 - `Claude ile kur.exe`: Node.js ve Claude Code'u kurmayı teklif eder, sonra Claude'u bu klasörde "Hedef Adaları'nı kur" isteğiyle açar. Seni büyük ihtimalle bu dosya başlattı.
-- `Claude olmadan kur.exe`: Claude'suz kurulum. Node.js'i kurmayı teklif eder, iki soru sorar, uygulamayı açar.
-- `Hedef Adaları.exe`: uygulamayı başlatır. Masaüstü kısayolu bunu açar.
+- `Claude olmadan kur.exe`: Claude'suz kurulum. Node.js'i kurmayı teklif eder, bir soru sorar, uygulamayı açar.
+- `Hedef Adaları.exe`: uygulamayı kendi penceresinde açar. İlk açılışta masaüstüne ve Başlat menüsüne kısayolunu kendisi koyar.
 - `BENIOKU.txt`: kullanıcı için kısa açıklama.
 - `Mac/`: macOS için aynı üç dosyanın `.command` sürümleri.
 - `uygulama/`: uygulamanın kendisi ve yardımcı betikler. Exe açılmazsa yedekleri burada: `Claude ile kur.cmd`, `Claude olmadan kur.cmd`, `Baslat.cmd`.
@@ -23,7 +23,7 @@ Uygulama Türkçe ve İngilizce kullanılabilir; aydınlık ve karanlık görün
 - **Başlamadan önce planı anlat ve onay al.** Önce ne yapacağını 4-5 maddede söyle, kullanıcı "tamam" demeden hiçbir şey kurma.
 - **Bir şey kurmadan önce sor.** Node.js ya da Claude Code eksikse ne kuracağını ve nereden kuracağını söyle, onay bekle.
 - **Şifre isteme, şifre yazma.** Yönetici şifresi ya da giriş gerekiyorsa o adımı kullanıcı kendisi yapar; sen nereye tıklayacağını söylersin.
-- **Bu klasörün dışında yalnız şu ikisini yap, o da kullanıcı isterse:** açılışta başlatma kaydı ve masaüstü kısayolu.
+- **Bu klasörün dışında yalnız şunu yap, o da kullanıcı isterse:** açılışta başlatma kaydı (macOS'ta ayrıca masaüstü takma adı).
 - **Bu klasördeki kodu değiştirme.** Yalnız `veri/` klasörüne yazarsın.
 - **Bir adım başarısız olursa** ne olduğunu düz bir cümleyle söyle, tahmin yürütme; aşağıdaki "Sorun çıkarsa" bölümüne bak.
 
@@ -65,7 +65,7 @@ Kullanıcı isterse takip etmek istediği 1-5 haber konusunu da sor (bir konu, k
 Konuşma kısa kalsın: hedefleri bir listede özetle, kullanıcı onaylayınca dosyayı yaz.
 
 ## 3. Başlangıç dosyasını yaz
-**Dil:** Kullanıcı İngilizce konuşuyorsa `veri/ayar.json` dosyasına `"dil": "en"` yaz (dosya varsa diğer alanları koru); hedef adlarını ve görevleri de İngilizce yaz. Türkçe için `"dil": "tr"` olduğundan emin ol.
+**Dil:** Uygulama İngilizce açılır. Kullanıcı Türkçe konuşuyorsa `veri/ayar.json` dosyasına `"dil": "tr"` yaz (dosya varsa diğer alanları koru). Hedef adlarını ve görevleri kullanıcının dilinde yaz.
 
 `veri/baslangic.json` dosyasını UTF-8 olarak yaz (klasör yoksa oluştur). Biçim `uygulama/ornek-baslangic.json` dosyasındakiyle aynı:
 
@@ -109,17 +109,16 @@ xattr -dr com.apple.quarantine . 2>/dev/null || true
 
 Sonra `http://127.0.0.1:4180/api/ben` adresinin `{"uygulama":"hedef-adalari"}` döndürdüğünü kontrol et (Windows'ta `curl.exe -s`, macOS'ta `curl -s`). Uygulama penceresi açılmalı. Kullanıcıya hedeflerinin adalar olarak görünüp görünmediğini sor.
 
-Uygulama penceresi Windows'ta Edge, macOS'ta Chrome ya da Edge varsa adres çubuğu olmayan ayrı bir pencerede açılır; yoksa varsayılan tarayıcıda açılır.
+Uygulama Windows'ta kendi penceresinde açılır (Windows'un WebView2 bileşeniyle; o yoksa varsayılan tarayıcıda). macOS'ta Chrome ya da Edge varsa adres çubuğu olmayan ayrı bir pencerede, yoksa varsayılan tarayıcıda açılır.
 
-## 6. İsteğe bağlı: açılışta başlat ve kısayol
+## 6. İsteğe bağlı: açılışta başlat
 Kullanıcıya sor: "Bilgisayar açılınca uygulama arka planda kendiliğinden başlasın mı?"
 - Evet derse Windows'ta `powershell -NoProfile -ExecutionPolicy Bypass -File uygulama\acilista-baslat.ps1`, macOS'ta `bash uygulama/acilista-baslat.sh` çalıştır. Kaldırmak için Windows'ta aynı komutun sonuna `-Kaldir`, macOS'ta `--kaldir` eklenir.
 
-Sor: "Masaüstüne bir kısayol koyayım mı?"
-- Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File uygulama\kisayol.ps1` çalıştır. Masaüstüne uygulamanın simgesiyle "Hedef Adaları" kısayolu koyar. Başlat menüsüne kendin kısayol ekleme.
-- macOS: masaüstüne `Mac/Hedef Adaları.command` için bir takma ad (alias) oluştur: `osascript -e 'tell application "Finder" to make alias file to POSIX file "<tam yol>/Mac/Hedef Adaları.command" at desktop'`. Finder izin isterse kullanıcıya izin vermesini söyle.
+Windows'ta kısayol için bir şey yapma; uygulama ilk açılışta kendisi koyar. macOS'ta sor: "Masaüstüne bir kısayol koyayım mı?"
+- Evet derse masaüstüne `Mac/Hedef Adaları.command` için bir takma ad (alias) oluştur: `osascript -e 'tell application "Finder" to make alias file to POSIX file "<tam yol>/Mac/Hedef Adaları.command" at desktop'`. Finder izin isterse kullanıcıya izin vermesini söyle.
 
-İpucu olarak söyle: Windows'ta Edge'de, macOS'ta Chrome'da adres çubuğundaki "uygulama olarak yükle" düğmesiyle uygulama başlat menüsüne ya da Dock'a kendi simgesiyle eklenebilir.
+macOS'ta ipucu olarak söyle: Chrome'da adres çubuğundaki "uygulama olarak yükle" düğmesiyle uygulama Dock'a kendi simgesiyle eklenebilir.
 
 ## 7. Kullanıcıya kısa tanıtım
 En fazla 8 kısa madde:
@@ -129,7 +128,7 @@ En fazla 8 kısa madde:
 - **Notlar:** bütün hedeflerin notları tek yerde; aranır, hedefe göre süzülür, hedefsiz not da yazılır. Notlar klasöründeki dosyalara da yazılır (hedefsizler `Genel notlar.md`). Günlük bu bölümün ikinci sekmesidir.
 - **Çalışma programı:** ada panelinin Program sekmesinde. Kullanıcı ne çalışmak istediğini yazar ("Üç ayda Almanca A1, günde 30 dakika"; Claude varsa programı kendisi kurar) ya da elindeki programı yapıştırır, çalışacağı günleri seçer; uygulama programı günlere böler ve her çalışma gününde sırası gelen kısmı Bugün'e koyar. Atlanan gün olursa kaldığı yerden devam eder. "Bugün bir gün daha", "Tekrar günü ekle", "Ara ver" düğmeleri var; Claude varsa "3. ünite zor geldi, yavaşlayalım" gibi bir istekle kalan programı yeniden düzenler, beğenmezse geri alınır. Programı başlangıç dosyasına sen yazma.
 - **Özet:** bu haftanın ve geçen haftanın görev ve dakikaları, seri, 17 haftalık çalışma haritası ve paylaşılabilir bir kart (PNG). Claude varsa geçen haftaya kısa bir yorum yapar.
-- **Ayarlar:** sekmeli; dil, açık/koyu görünüm, saatler, telefon, yedek ve sürüm burada.
+- **Ayarlar:** sağ üstteki dişli; dil, bildirimler, saatler, telefon, yedek ve sürüm burada. Değişiklik hemen kaydedilir. Yeni sürüm varsa dişlinin yanında yeşil düğme çıkar. **Posta**, Haberler'in ikinci sekmesidir.
 - **Takvim**, **Günlük**, **Haberler:** ana sayfanın sağında haftalık takvim ve öne çıkan haberler durur. Bu hızlı erişim kartları başlığından tutulup sağa, sola, yukarı, aşağı sürüklenir ve bırakıldığı yerde kalır; başlığına basınca küçülür. **Hızlı erişimi düzenle** ile kartın her yerinden tutulur (telefonda basılı tutarak), boş sütunlara da bırakılır; kart gizlenir ve eklenir, adalar yana ya da üste alınır; Son notlar kartında not yazılır, silinir ve bütün notlar açılır; nota basınca not pencerede açılır, metni ve adası orada değişir. Bugünün görevleri tutup sürüklenerek sıralanır; biten günlük ada sağ tıkla kaldırılır. Randevular ve sabit işler; gün sonu notları (Claude ertesi gün küçük öneriler yapabilir, sormadan uygulamaz); seçilen konuların haberleri, günde bir kez.
 - **Bildirimler:** sabah planı ve akşam kalan görevler ya da seri hatırlatması. Saatleri Ayarlar'da.
 - **Telefondan aç:** Ayarlar'da açılır; aynı Wi-Fi'deki telefondan anahtarlı adresle girilir. Windows güvenlik duvarı izin sorarsa "Özel ağlar" için izin verilmeli.
@@ -149,7 +148,7 @@ Hedeflerin durumu `Notlar/` klasöründe her hedef için okunur bir dosya olarak
 - **macOS "açılamıyor, geliştirici doğrulanamadı" diyor:** 4. adımı yap; olmazsa kullanıcıya dosyaya sağ tıklayıp "Aç" demesini söyle.
 
 ## Güncelleme
-Windows'ta kullanıcı Ayarlar > Uygulama > Güncellemeleri denetle'ye, sonra Güncellemeyi kur'a basar; verilere dokunulmaz. Mac'te yeni zip'i sürüm sayfasından indirir ve yalnız `uygulama` klasörünü yenisiyle değiştirir, `veri` klasörü kalır. Üzerine yazılan dosyaların yedeği `veri/yedek-guncelleme-<tarih>/` içine alınır.
+Windows'ta kullanıcı Ayarlar > Uygulama > Güncellemeleri denetle'ye, sonra Kur'a basar (yeni sürüm varsa dişlinin yanındaki yeşil düğme de aynı yere götürür); verilere dokunulmaz. Mac'te yeni zip'i sürüm sayfasından indirir ve yalnız `uygulama` klasörünü yenisiyle değiştirir, `veri` klasörü kalır. Üzerine yazılan dosyaların yedeği `veri/yedek-guncelleme-<tarih>/` içine alınır.
 
 ## Kaldırma
 Uygulamayı Ayarlar'dan kapat, açılışta başlatma kaydını kaldır (6. adımdaki komutun kaldırma hali), masaüstü kısayolunu kullanıcı silebilir, sonra bu klasörü kullanıcı kendisi silebilir. Klasör silinirse veriler de gider; isterse önce Ayarlar > Yedek ile yedek alsın. Silme işlemini sen yapma.

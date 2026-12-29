@@ -2,8 +2,8 @@
 =============
 
 Bir yıllık hedeflerin tek yerde. Her hedef bir ada; çalıştıkça büyür.
-Her sabah boş vaktine göre görevlerini önerir. Türkçe ve İngilizce,
-aydınlık ve karanlık görünümle kullanılabilir.
+Her sabah boş vaktine göre görevlerini önerir. İngilizce açılır,
+Ayarlar'dan Türkçe yapılır.
 
 ÖNCE: Bu klasörü zip'ten çıkar (örneğin masaüstüne sürükle).
 Zip'in içinden çalıştırırsan kurulum yapılamaz.
@@ -23,7 +23,7 @@ KURULUM: İKİ YOL
 
 2) Claude olmadan kur
    "Claude olmadan kur" dosyasına çift tıkla.
-   Gerekirse Node.js'i kurmayı teklif eder, iki soru sorar ve uygulamayı
+   Gerekirse Node.js'i kurmayı teklif eder, bir soru sorar ve uygulamayı
    açar. İlk hedefini uygulamanın içinden eklersin.
    Bu yolda yapay zeka yoktur: uygulama günlük planını ve çalışma programını
    kendisi böler, Claude'lu sohbetler kapalı kalır. Sonradan "Claude ile
@@ -84,7 +84,7 @@ HEDEF ADALARI (GOAL ISLANDS), ENGLISH
 
 Your goals for the year in one place. Each goal is an island that grows as
 you work, and every morning the app suggests tasks for the time you have.
-Turkish or English, light or dark.
+English or Turkish; change it in Settings.
 
 FIRST: extract this folder from the zip (for example, drag it to the desktop).
 
@@ -94,7 +94,7 @@ FIRST: extract this folder from the zip (for example, drag it to the desktop).
    Needs: internet and a paid Claude plan (Pro or Max).
 
 2) "Claude olmadan kur" = install WITHOUT Claude
-   Offers to install Node.js if needed, asks two questions and opens the
+   Offers to install Node.js if needed, asks one question and opens the
    app. No AI: the app makes simple daily plans by itself.
 
 Afterwards, open the app with the "Hedef Adaları" shortcut on your desktop.

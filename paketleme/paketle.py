@@ -1,8 +1,9 @@
 """Hedef Adaları paketleyici.
 
 Yaptığı üç iş (karar yok, hep aynı mekanik iş):
-  1. Simgeli başlatıcıları derler: "Claude ile kur.exe", "Claude olmadan kur.exe", "Hedef Adaları.exe"
+  1. Simgeli kurucuları derler: "Claude ile kur.exe", "Claude olmadan kur.exe"
      (kaynak: baslatici.cs, derleyici: Windows'taki hazır csc.exe, simge: uygulama/ikon.ico).
+     "Hedef Adaları.exe" ortak penceredir; burada derlenmez: python ../ortak/aktar.py hedef-adalari --pencere
   2. Paylaşılacak zip'i yazar: uygulamalar/_paketler/Hedef-Adalari.zip (içinde tek klasör: "Hedef Adaları/").
   3. Eski kurulumun üzerine çalışan, internetsiz güncelleme dosyasını yazar:
      uygulamalar/_paketler/Hedef-Adalari-guncelleme-<sürüm>.bat (zipin dışında; içinde yalnız uygulama/ ve "Hedef Adaları.exe")
@@ -19,10 +20,12 @@ CIKTI = UYG.parent / '_paketler'
 KAYNAK = Path(__file__).with_name('baslatici.cs')
 CSC = Path(os.environ.get('WINDIR', r'C:\Windows')) / 'Microsoft.NET' / 'Framework64' / 'v4.0.30319' / 'csc.exe'
 UST = 'Hedef Adaları'
-EXELER = [('Hedef Adaları.exe', []), ('Claude olmadan kur.exe', ['/define:KUR']), ('Claude ile kur.exe', ['/define:KUR;CLAUDE'])]
+EXELER = [('Claude olmadan kur.exe', []), ('Claude ile kur.exe', ['/define:CLAUDE'])]
 DISARIDA = {'veri', 'Notlar', 'paketleme', 'README.md'}  # paketleme ve README yalnız depoda
 # Önceki sürümlerde kök klasörde duran, artık uygulama/ ya da Mac/ içinde olan dosyalar. Güncelleme bunları silmez, taşır.
 ESKI_KOK = ['Baslat.cmd', 'Baslat.command', 'Kur.cmd', 'Kur.command', 'KURULUM.md', 'BENIOKU.md', 'SORUNLAR.md', 'ornek-baslangic.json']
+
+PENCERE = ['Hedef Adaları.exe', *('uygulama/pencere/' + d for d in ('pencere.json', 'Microsoft.Web.WebView2.Core.dll', 'WebView2Loader.dll', 'WebView2-LICENSE.txt'))]
 
 
 def derle():
@@ -98,6 +101,11 @@ while (-not (Gecerli $k)) {{
   if (-not (Gecerli $k)) {{ Write-Host (Y 'Bu klasörde uygulama yok.' 'This folder does not contain the app.') -ForegroundColor Yellow }}
 }}
 Write-Host ((Y 'Klasör: ' 'Folder: ') + $k)
+
+# Açık pencere exe'yi ve dll'leri kilitler; kapatılana kadar beklenir
+$exeYol = Join-Path $k 'Hedef Adaları.exe'
+function Acik {{ Get-Process -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq $exeYol }} }}
+if (Acik) {{ Acik | ForEach-Object {{ $_.CloseMainWindow() | Out-Null }}; Write-Host (Y 'Hedef Adaları penceresinin kapanması bekleniyor. Açıksa kapat.' 'Waiting for the Hedef Adaları window to close. Close it if it is open.'); while (Acik) {{ Start-Sleep -Milliseconds 500 }} }}
 
 # Çalışan uygulamayı kapat (yeni sunucu dosyası ancak yeniden açılınca devreye girer)
 $port = 4180
@@ -184,6 +192,9 @@ def guncelleme_yaz(surum):
 
 if __name__ == '__main__':
     surum = json.loads((UYG / 'uygulama' / 'surum.json').read_text(encoding='utf-8'))
+    eksik = [d for d in PENCERE if not (UYG / d).exists()]
+    if eksik:
+        sys.exit('Pencere dosyaları yok, önce ortak/aktar.py --pencere: ' + ', '.join(eksik))
     CIKTI.mkdir(exist_ok=True)
     derle()
     z = CIKTI / 'Hedef-Adalari.zip'

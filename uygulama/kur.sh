@@ -32,10 +32,6 @@ if [ "$(surum)" -lt 20 ]; then
 fi
 echo "Node.js $("$NODE" -v) ✓"
 
-# 2. Dil: ilk kurulumda bilgisayarın diline göre (sonra Ayarlar'dan değişir)
-mkdir -p veri
-[ -f veri/ayar.json ] || { if [ "$TR" = 1 ]; then printf '{"dil":"tr"}' > veri/ayar.json; else printf '{"dil":"en"}' > veri/ayar.json; fi; }
-
 claudebul() { CL="$(command -v claude || true)"; for y in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do [ -z "$CL" ] && [ -x "$y" ] && CL="$y"; done; }
 claudebul
 

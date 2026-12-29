@@ -1,5 +1,5 @@
 ﻿# Hedef Adaları kurulumu (Windows). Kökteki "Claude olmadan kur" ve "Claude ile kur" dosyaları bunu çalıştırır.
-#   kur.ps1          Claude gerekmez: Node.js'i kurmayı teklif eder, iki soru sorar, uygulamayı açar.
+#   kur.ps1          Claude gerekmez: Node.js'i kurmayı teklif eder, bir soru sorar, uygulamayı açar.
 #   kur.ps1 -Claude  Node.js ve Claude Code'u kurmayı teklif eder, sonra kurulumu Claude'a devreder (KURULUM.md).
 param([switch]$Claude)
 $ErrorActionPreference = 'Stop'
@@ -38,12 +38,6 @@ if ((NodeSurum) -lt 20) {
 }
 Write-Host ('Node.js ' + (& node -v) + ' ✓')
 
-# 2. Dil: ilk kurulumda bilgisayarın diline göre (sonra Ayarlar'dan değişir)
-$veri = Join-Path $kok 'veri'
-New-Item -ItemType Directory -Force -Path $veri | Out-Null
-$ayar = Join-Path $veri 'ayar.json'
-if (-not (Test-Path -LiteralPath $ayar)) { [IO.File]::WriteAllText($ayar, '{"dil":"' + (M 'tr' 'en') + '"}') }
-
 function ClaudeBul {
   $y = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
   if (Test-Path $y) { return $y }
@@ -53,7 +47,7 @@ function ClaudeBul {
 }
 
 if ($Claude) {
-  # 3a. Claude Code: kurulumu bundan sonra o yürütür.
+  # 2a. Claude Code: kurulumu bundan sonra o yürütür.
   $cl = ClaudeBul
   if (-not $cl) {
     Write-Host ''
@@ -87,24 +81,20 @@ if ($Claude) {
   exit 0
 }
 
-# 3b. Claude'suz kurulum. İsteğe bağlı: açılışta başlat, masaüstü kısayolu
+# 2b. Claude'suz kurulum. İsteğe bağlı: açılışta başlat. Kısayolları uygulama ilk açılışta kendisi kurar.
 if (Sor 'Bilgisayar açılınca uygulama arka planda kendiliğinden başlasın mı?' 'Start the app in the background when the computer starts?') {
   & (Join-Path $PSScriptRoot 'acilista-baslat.ps1') | Out-Null
   Write-Host (M 'Açılışta başlatma eklendi ✓' 'Added to startup ✓')
 }
-if (Sor 'Masaüstüne bir kısayol koyayım mı?' 'Put a shortcut on the desktop?') {
-  & (Join-Path $PSScriptRoot 'kisayol.ps1') | Out-Null
-  Write-Host (M 'Masaüstü kısayolu eklendi ✓' 'Desktop shortcut added ✓')
-}
 
-# 4. Claude Code var mı? Yoksa uygulama yapay zekasız çalışır.
+# 3. Claude Code var mı? Yoksa uygulama yapay zekasız çalışır.
 if (-not (ClaudeBul)) {
   Write-Host ''
   Write-Host (M 'Not: Claude Code bulunamadı. Uygulama yapay zekasız çalışır ve günlük planını kendisi hazırlar. Sonradan "Claude ile kur" dosyasını çalıştırırsan Claude''lu özellikler de açılır; verilerin kaybolmaz.' 'Note: Claude Code was not found. The app runs without AI and makes your daily plan by itself. If you run the "Claude ile kur" file later, the Claude features turn on too; your data is kept.')
 }
 
-# 5. Aç
+# 4. Aç
 & (Join-Path $PSScriptRoot 'kisayol.ps1') -Baslat | Out-Null
 Write-Host ''
-Write-Host (M 'Hazır. Uygulama birkaç saniye içinde açılır; ilk hedefini oradan ekleyebilirsin.' 'Done. The app opens in a few seconds; add your first goal there.') -ForegroundColor Green
+Write-Host (M 'Hazır. Uygulama birkaç saniye içinde açılır, masaüstüne ve Başlat menüsüne kısayolunu koyar; ilk hedefini oradan ekleyebilirsin.' 'Done. The app opens in a few seconds and puts its shortcut on the desktop and Start menu; add your first goal there.') -ForegroundColor Green
 Start-Sleep -Seconds 6

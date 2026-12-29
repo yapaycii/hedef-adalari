@@ -1,6 +1,6 @@
 # Hedef Adaları
 
-Bir yıllık hedeflerin tek yerde. Her hedef bir ada; çalıştıkça büyür. Her sabah boş vaktine göre görevlerini önerir. Türkçe ve İngilizce, aydınlık ve karanlık görünümle kullanılır. Windows ve Mac'te çalışır.
+Bir yıllık hedeflerin tek yerde. Her hedef bir ada; çalıştıkça büyür. Her sabah boş vaktine göre görevlerini önerir. İngilizce açılır, Ayarlar'dan Türkçe yapılır. Windows ve Mac'te çalışır.
 
 ## İndir
 
@@ -22,7 +22,7 @@ Telefonun evde aynı Wi-Fi'deyken **Ayarlar > Telefon**'dan açabilirsin. Bilgis
 
 ## Güncelleme
 
-Uygulamada **Ayarlar > Uygulama > Güncellemeleri denetle**'ye bas. Yeni sürüm varsa **Güncellemeyi kur** ile tek tıkla kurulur. Hedeflerin, günlüğün ve notların olduğu gibi kalır.
+Uygulamada **Ayarlar > Uygulama > Güncellemeleri denetle**'ye bas. Yeni sürüm varsa **Kur** ile tek tıkla kurulur; Ayarlar'ın yanındaki yeşil düğme yeni sürümü haber verir. Hedeflerin, günlüğün ve notların olduğu gibi kalır.
 
 Bütün sürümler ve yenilikler: [Sürümler sayfası](https://github.com/yapaycii/hedef-adalari/releases)
 

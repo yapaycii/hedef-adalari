@@ -1,6 +1,6 @@
 {
- "surum": "1.12.1",
+ "surum": "1.13.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Kartlar telefon ana ekranı gibi taşınır: \"Hızlı erişimi düzenle\"ye bas, kartı tut, istediğin yere bırak. Boş sütunlara ve kartların altına da konur. \"Adaları yana al\" düzenlemenin içinde. Uygulama açıkken güncellenirse pencere kendini yeniler.",
- "notlar_en": "Cards move like on a phone home screen: tap \"Edit quick access\", hold a card and drop it anywhere, including empty columns and the space under cards. The island position button is now inside editing. An open window refreshes itself after an update."
+ "notlar": "Yeni görünüm ve yeni pencere: uygulama kendi üst şeridiyle açılır, masaüstüne ve Başlat menüsüne kendiliğinden yerleşir. Ayarlar sağ üstte, değişiklikler hemen kaydedilir. Yeni sürüm çıkınca Ayarlar'ın yanında yeşil düğme görünür. Posta, Haberler'in içinde. Koyu görünüm kalktı. Dilin ve verilerin olduğu gibi kalır.",
+ "notlar_en": "New look and new window: the app opens with its own title bar and adds itself to the desktop and Start menu. Settings is at the top right and saves as you change it. A green button appears next to Settings when there is an update. Mail is now inside News. The dark look is gone. Your language and data stay as they are."
 }
