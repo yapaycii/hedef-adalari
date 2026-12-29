@@ -147,7 +147,7 @@ Hedeflerin durumu `Notlar/` klasöründe her hedef için okunur bir dosya olarak
 - **macOS "açılamıyor, geliştirici doğrulanamadı" diyor:** 4. adımı yap; olmazsa kullanıcıya dosyaya sağ tıklayıp "Aç" demesini söyle.
 
 ## Güncelleme
-Yeni sürüm, verilere dokunmayan tek bir güncelleme dosyasıyla gelir: kullanıcı onu kök klasöre koyup çift tıklar. Üzerine yazılan dosyaların yedeği `veri/yedek-guncelleme-<tarih>/` içine alınır.
+Windows'ta kullanıcı Ayarlar > Uygulama > Güncellemeleri denetle'ye, sonra Güncellemeyi kur'a basar; verilere dokunulmaz. Mac'te yeni zip'i sürüm sayfasından indirir ve yalnız `uygulama` klasörünü yenisiyle değiştirir, `veri` klasörü kalır. Üzerine yazılan dosyaların yedeği `veri/yedek-guncelleme-<tarih>/` içine alınır.
 
 ## Kaldırma
 Uygulamayı Ayarlar'dan kapat, açılışta başlatma kaydını kaldır (6. adımdaki komutun kaldırma hali), masaüstü kısayolunu kullanıcı silebilir, sonra bu klasörü kullanıcı kendisi silebilir. Klasör silinirse veriler de gider; isterse önce Ayarlar > Yedek ile yedek alsın. Silme işlemini sen yapma.

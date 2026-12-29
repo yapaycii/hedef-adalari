@@ -263,7 +263,7 @@ dialog p{overflow-wrap:anywhere}
 [data-tema=koyu] .pgun{background:var(--yuzey)}
 /* seri, özet, zamanlayıcı, alışkanlık, ayarlar ekleri */
 .alev{width:15px;height:15px;fill:#ff6b2c;flex:none;vertical-align:-2px}
-.pill .alev{margin-right:-4px}
+.seri-r .alev{width:15px!important;height:15px!important} /* yoksa .isle svg kuralı alevi ada boyuna çıkarır */ .pill .alev{margin-right:-4px}
 .seri-r{position:absolute;top:2px;right:6px;z-index:2;display:inline-flex;align-items:center;gap:1px;background:#fff;border-radius:99px;padding:2px 8px 2px 5px;font-size:var(--fs-xs);font-weight:600;color:#c2410c;box-shadow:0 1px 4px #0b1b4522}
 .goalc .pic{position:relative}
 .goalc .seri-r{top:0;right:0}

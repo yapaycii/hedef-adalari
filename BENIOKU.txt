@@ -62,12 +62,15 @@ GİZLİLİK
 Verilerin bu bilgisayarda, bu klasördeki "veri" klasöründe durur. Claude ile
 kullanırsan hedeflerin, görev notların ve günlük yazıların plan hazırlansın
 diye kendi Claude hesabına gönderilir. Seçtiğin haber konuları Bing'de aranır.
+Gmail'i bağlarsan günlük raporun ve "Cevapla" dediğin mail okunur; o mailin
+metni, cevabı birlikte yazmanız için kendi Claude hesabına gönderilir.
+Sen onaylamadan mail gönderilmez.
 
 
 GÜNCELLEME
 ----------
-Yeni sürüm tek bir güncelleme dosyası olarak gelir. Onu bu klasöre koyup
-çift tıklaman yeterli; hedeflerin ve verilerin olduğu gibi kalır.
+Windows'ta: Ayarlar > Uygulama > "Güncellemeleri denetle". Yeni sürüm varsa
+"Güncellemeyi kur"a bas; hedeflerin ve verilerin olduğu gibi kalır.
 
 
 
@@ -95,4 +98,8 @@ Open). If Windows says it protected your PC: "More info" > "Run anyway".
 
 Your data is stored on this computer, in the "veri" folder. If you use Claude,
 your goals, task notes and journal entries are sent to your own Claude account
-to make your plan. The news topics you choose are searched on Bing.
+to make your plan. The news topics you choose are searched on Bing. If you
+connect Gmail, your daily report and any email you press Reply on are read;
+that email's text goes to your own Claude account so you can write the reply
+together. No email is sent without your approval.
+To update on Windows: Settings > App > Check for updates.
