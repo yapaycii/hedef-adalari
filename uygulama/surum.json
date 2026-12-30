@@ -1,6 +1,6 @@
 {
- "surum": "1.13.0",
+ "surum": "1.13.1",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Yeni görünüm ve yeni pencere: uygulama kendi üst şeridiyle açılır, masaüstüne ve Başlat menüsüne kendiliğinden yerleşir. Ayarlar sağ üstte, değişiklikler hemen kaydedilir. Yeni sürüm çıkınca Ayarlar'ın yanında yeşil düğme görünür. Posta, Haberler'in içinde. Koyu görünüm kalktı. Dilin ve verilerin olduğu gibi kalır.",
- "notlar_en": "New look and new window: the app opens with its own title bar and adds itself to the desktop and Start menu. Settings is at the top right and saves as you change it. A green button appears next to Settings when there is an update. Mail is now inside News. The dark look is gone. Your language and data stay as they are."
+ "notlar": "Görev bitince kenardaki adanın üstünde çıkan yazı artık telefonda ekrandan taşmıyor. Kullanılan ikonların lisans metni pakete eklendi.",
+ "notlar_en": "On phones, the message above an island at the edge no longer runs off the screen when you finish a task. The license text for the icons is now included."
 }

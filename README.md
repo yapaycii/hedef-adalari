@@ -32,7 +32,7 @@ Hedeflerin, günlüğün ve fotoğrafların kendi bilgisayarında, uygulama klas
 
 ## Açık kaynak
 
-Kod [MIT lisanslı](LICENSE): indirip kendi bilgisayarında değiştirebilir, kendi sürümünü paylaşabilirsin. Bu depoya yalnız Yapaycı yazar; kendi sürümün için **Fork**'a bas.
+Kod [MIT lisanslı](LICENSE): indirip kendi bilgisayarında değiştirebilir, kendi sürümünü paylaşabilirsin. Bu depoya yalnız Yapaycı yazar; kendi sürümün için **Fork**'a bas. Şunlar bunun dışında, kendi lisanslarıyla gelir: Gabarito yazı tipi ([SIL OFL](uygulama/public/gabarito-OFL.txt)), Lucide ikonları ([ISC](uygulama/public/LICENSE-Lucide.txt)) ve Microsoft WebView2 ([lisansı](uygulama/pencere/WebView2-LICENSE.txt)).
 
 ---
 
@@ -42,4 +42,4 @@ Your goals for the year in one place. Each goal is an island that grows as you w
 
 **[Download Hedef-Adalari.zip](https://github.com/yapaycii/hedef-adalari/releases/latest/download/Hedef-Adalari.zip)**, unzip it, move the **Hedef Adaları** folder to your desktop and double-click **Claude ile kur** (with Claude, needs a paid Claude plan) or **Claude olmadan kur** (without AI). Update from **Settings > App > Check for updates**. Your goals, journal and photos are stored on your computer. If you use Claude, your goals, task notes and journal entries are sent to your own Claude account to make your plan. The news topics you choose are searched on Bing. If you connect Gmail, the app reads your daily report and any email you press Reply on; that email's text is sent to your own Claude account so you can write the reply together. No email is sent without your approval. To open the app on your phone while the computer is off, [set it up in your own free Cloudflare account](uygulama/bulut/KURULUM.md).
 
-Open source under the [MIT license](LICENSE): change it on your own computer and share your own version. Only Yapaycı writes to this repository; use **Fork** for your copy.
+Open source under the [MIT license](LICENSE): change it on your own computer and share your own version. Only Yapaycı writes to this repository; use **Fork** for your copy. These parts come with their own licenses: the Gabarito font ([SIL OFL](uygulama/public/gabarito-OFL.txt)), Lucide icons ([ISC](uygulama/public/LICENSE-Lucide.txt)) and Microsoft WebView2 ([license](uygulama/pencere/WebView2-LICENSE.txt)).
