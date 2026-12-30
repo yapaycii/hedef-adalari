@@ -3,7 +3,7 @@
 #   kur.ps1 -Claude  Node.js ve Claude Code'u kurmayı teklif eder, sonra kurulumu Claude'a devreder (KURULUM.md).
 param([switch]$Claude)
 $ErrorActionPreference = 'Stop'
-$tr = (Get-UICulture).Name -like 'tr*'
+$tr = $true  # İngilizce paketin betikleri ../ortak/iki_dil.py ile üretilir
 function M($t, $e) { if ($tr) { $t } else { $e } }
 function Sor($t, $e) { $c = Read-Host ((M $t $e) + (M ' (E/H)' ' (Y/N)')); return $c -match '^\s*(e|y|evet|yes)' }
 function Bitir($kod) { Read-Host (M 'Kapatmak için Enter''a bas' 'Press Enter to close') | Out-Null; exit $kod }
@@ -11,7 +11,7 @@ function YolYenile { $env:Path = [Environment]::GetEnvironmentVariable('Path', '
 $kok = Split-Path $PSScriptRoot -Parent
 try { $Host.UI.RawUI.WindowTitle = 'Hedef Adaları' } catch { }
 Write-Host ''
-Write-Host (M 'Hedef Adaları kuruluyor.' 'Installing Hedef Adaları (Goal Islands).') -ForegroundColor Cyan
+Write-Host (M 'Hedef Adaları kuruluyor.' 'Installing Hedef Adaları.') -ForegroundColor Cyan
 if ($Claude) { Write-Host (M 'Claude ile kurulum: önce gerekenleri kontrol ediyorum, sonra Claude seninle hedeflerini konuşup kurulumu bitirecek.' 'Setup with Claude: first I check what is needed, then Claude talks through your goals with you and finishes the setup.') }
 Write-Host ''
 

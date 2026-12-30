@@ -56,23 +56,3 @@ Bilgisayardaki uygulamayı güncelledikten sonra bu klasörde `npx wrangler depl
 ## Kaldırma
 
 Bilgisayarda **Bulut bağlantısını kes**'e bas. Buluttaki kopyayı da istemiyorsan [Cloudflare panelinde](https://dash.cloudflare.com) `hedef-adalari` Worker'ını ve D1 veritabanını kendin sil. Bilgisayardaki veriler kalır.
-
----
-
-# Set up Hedef Adaları in your own cloud (English)
-
-A copy of the app runs in **your own Cloudflare account**, so you can open it on your phone even when the computer is off. Nobody else's server is used. Cloudflare's free plan is enough for one person.
-
-With Claude Code: open it in this folder and say "Read KURULUM.md and set this up in my own Cloudflare account. Tell me when I need to sign in or paste a key."
-
-By hand, in a command window opened in this folder:
-
-1. Create a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and confirm your email.
-2. `npx wrangler login` and approve in the browser.
-3. `npx wrangler deploy`. Pick a `workers.dev` name if asked, then copy the address it prints.
-4. `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"` makes your key. Keep it in a password manager and don't share it.
-5. `npx wrangler secret put ANAHTAR` and paste the key.
-6. On the computer: **Settings > Phone > Cloud**, enter the address and the key, press **Connect to cloud**.
-7. On your phone: open the address, enter the key, add the page to your home screen.
-
-Goals, tasks, notes, journal entries, the shopping list, news and the daily mail report go to your cloud. Your Gmail password, photos and Claude account don't. Claude, mail and photos work only on the computer. After updating the app, run `npx wrangler deploy` again.

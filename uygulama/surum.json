@@ -1,6 +1,6 @@
 {
- "surum": "1.13.1",
+ "surum": "1.14.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Görev bitince kenardaki adanın üstünde çıkan yazı artık telefonda ekrandan taşmıyor. Kullanılan ikonların lisans metni pakete eklendi.",
- "notlar_en": "On phones, the message above an island at the edge no longer runs off the screen when you finish a task. The license text for the icons is now included."
+ "notlar": "Uygulama artık iki ayrı pakette: Türkçe paket baştan sona Türkçe, İngilizce paket (Goal Islands) baştan sona İngilizce. Notlar klasöründeki dosyalar seçtiğin dilde yazılır, eksik kalan İngilizce uyarılar tamamlandı.",
+ "notlar_en": "The app now comes in two packages: one fully in Turkish, one fully in English (Goal Islands). The files in the notes folder are written in the language you chose, and the missing English messages were added."
 }

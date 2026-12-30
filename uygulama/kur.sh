@@ -5,11 +5,11 @@
 cd "$(dirname "$0")/.." || exit 1
 KOK="$(pwd)"
 CLAUDE_ILE=0; [ "$1" = "--claude" ] && CLAUDE_ILE=1
-case "$(defaults read -g AppleLocale 2>/dev/null)" in tr*) TR=1 ;; *) TR=0 ;; esac
+TR=1  # İngilizce paketin betikleri ../ortak/iki_dil.py ile üretilir
 m() { if [ "$TR" = 1 ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
 sor() { read -r -p "$(m "$1 (E/H) " "$2 (Y/N) ")" c; case "$c" in [EeYy]*) return 0 ;; *) return 1 ;; esac; }
 bitir() { read -r -p "$(m "Kapatmak için Enter'a bas. " "Press Enter to close. ")"; exit "$1"; }
-echo; m "Hedef Adaları kuruluyor." "Installing Hedef Adaları (Goal Islands)."
+echo; m "Hedef Adaları kuruluyor." "Installing Hedef Adaları."
 [ "$CLAUDE_ILE" = 1 ] && m "Claude ile kurulum: önce gerekenleri kontrol ediyorum, sonra Claude seninle hedeflerini konuşup kurulumu bitirecek." "Setup with Claude: first I check what is needed, then Claude talks through your goals with you and finishes the setup."
 echo
 

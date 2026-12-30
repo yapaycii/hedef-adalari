@@ -4,7 +4,6 @@
 // Simgeyi /win32icon verir. Exe yalnız bu işleri yapar; ağ bağlantısı kurmaz, dosya yazmaz.
 using System;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -16,7 +15,7 @@ using System.Windows.Forms;
 
 static class Baslatici
 {
-    static readonly bool TR = CultureInfo.CurrentUICulture.Name.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
+    static readonly bool TR = true; // İngilizce pakette false olur (paketle.py)
     static string M(string tr, string en) { return TR ? tr : en; }
     static void Uyar(string tr, string en) { MessageBox.Show(M(tr, en), "Hedef Adaları", MessageBoxButtons.OK, MessageBoxIcon.Information); }
 

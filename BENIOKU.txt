@@ -2,8 +2,7 @@
 =============
 
 Bir yıllık hedeflerin tek yerde. Her hedef bir ada; çalıştıkça büyür.
-Her sabah boş vaktine göre görevlerini önerir. İngilizce açılır,
-Ayarlar'dan Türkçe yapılır.
+Her sabah boş vaktine göre görevlerini önerir.
 
 ÖNCE: Bu klasörü zip'ten çıkar (örneğin masaüstüne sürükle).
 Zip'in içinden çalıştırırsan kurulum yapılamaz.
@@ -76,35 +75,3 @@ GÜNCELLEME
 ----------
 Windows'ta: Ayarlar > Uygulama > "Güncellemeleri denetle". Yeni sürüm varsa
 "Güncellemeyi kur"a bas; hedeflerin ve verilerin olduğu gibi kalır.
-
-
-
-HEDEF ADALARI (GOAL ISLANDS), ENGLISH
-=====================================
-
-Your goals for the year in one place. Each goal is an island that grows as
-you work, and every morning the app suggests tasks for the time you have.
-English or Turkish; change it in Settings.
-
-FIRST: extract this folder from the zip (for example, drag it to the desktop).
-
-1) "Claude ile kur" = install WITH Claude (recommended)
-   Offers to install what's needed (Node.js, Claude Code), then opens
-   Claude, which sets up your goals with you, installs and opens the app.
-   Needs: internet and a paid Claude plan (Pro or Max).
-
-2) "Claude olmadan kur" = install WITHOUT Claude
-   Offers to install Node.js if needed, asks one question and opens the
-   app. No AI: the app makes simple daily plans by itself.
-
-Afterwards, open the app with the "Hedef Adaları" shortcut on your desktop.
-On a Mac, use the files in the "Mac" folder (if it won't open: right-click >
-Open). If Windows says it protected your PC: "More info" > "Run anyway".
-
-Your data is stored on this computer, in the "veri" folder. If you use Claude,
-your goals, task notes and journal entries are sent to your own Claude account
-to make your plan. The news topics you choose are searched on Bing. If you
-connect Gmail, your daily report and any email you press Reply on are read;
-that email's text goes to your own Claude account so you can write the reply
-together. No email is sent without your approval.
-To update on Windows: Settings > App > Check for updates.

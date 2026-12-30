@@ -5,12 +5,17 @@ const { spawn, spawnSync } = require('child_process');
 const mail = require('./mail.js'), { haberGetir } = require('./haber.js'), { notlariYaz } = require('./notlar.js'), { birlestir, ayni } = require('./esitle.js');
 
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
-const PORT = +arg('port') || 4180, VERI = path.resolve(arg('veri') || path.join(__dirname, '..', 'veri')), PUB = path.join(__dirname, 'public'), FOTO = path.join(VERI, 'foto'), YEDEK = path.join(VERI, 'yedek');
+// Paketin dili: ilk açılış ve veri klasöründeki adlar bundan gelir. İngilizce pakette 'en' olur (paketleme/paketle.py).
+const ILKDIL = 'tr', EN_PAKET = ILKDIL === 'en';
+const PORT = +arg('port') || 4180, VERI = path.resolve(arg('veri') || path.join(__dirname, '..', EN_PAKET ? 'data' : 'veri')), PUB = path.join(__dirname, 'public'), FOTO = path.join(VERI, EN_PAKET ? 'photos' : 'foto'), YEDEK = path.join(VERI, EN_PAKET ? 'backup' : 'yedek');
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const SURUM = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'surum.json'), 'utf8')); } catch { return { surum: '0' }; } })();
-const F = { gorunum: path.join(VERI, 'gorunum.json'), bildirim: path.join(VERI, 'bildirim.json'), baslangic: path.join(VERI, 'baslangic.json'), veri: path.join(VERI, 'veri.json'), posta: path.join(VERI, 'posta.json'), hesap: path.join(VERI, 'hesap.json'), ayar: path.join(VERI, 'ayar.json'), haber: path.join(VERI, 'haber.json'), kullanim: path.join(VERI, 'kullanim.json'), sabah: path.join(VERI, 'sabah.json'), cevap: path.join(VERI, 'cevap.json'), bulut: path.join(VERI, 'bulut.json'), bulutTaban: path.join(VERI, 'bulut-taban.json') };
-const BULUT_DOSYA = ['bulut.json', 'bulut-taban.json']; // bağlantı bu bilgisayara özel, yedeğe girmez
-const NOTLAR = path.resolve(arg('notlar') || path.join(VERI, '..', 'Notlar'));
+const ADLAR = { gorunum: 'view', bildirim: 'reminders', baslangic: 'start', veri: 'data', posta: 'mail', hesap: 'account', ayar: 'settings', haber: 'news', kullanim: 'usage', sabah: 'morning', cevap: 'replies', bulut: 'cloud', 'bulut-taban': 'cloud-base' };
+const dosyaAdi = k => (EN_PAKET ? ADLAR[k] : k) + '.json', F = Object.fromEntries(Object.keys(ADLAR).map(k => [k, path.join(VERI, dosyaAdi(k))])); F.bulutTaban = F['bulut-taban'];
+const BULUT_DOSYA = ['bulut', 'bulut-taban'].map(dosyaAdi), YEDEKSIZ = ['hesap', 'bildirim'].map(dosyaAdi).concat(BULUT_DOSYA); // bağlantı bu bilgisayara özel, yedeğe girmez
+// Bir dildeki paketin yedeği öteki dildekinde de açılır: dosya adları bu paketinkine çevrilir.
+const yerliAd = a => { const k = Object.keys(ADLAR).find(k => a === k + '.json' || a === ADLAR[k] + '.json'); return k ? dosyaAdi(k) : a.replace(/^(foto|photos)\//, path.basename(FOTO) + '/'); };
+const NOTLAR = path.resolve(arg('notlar') || path.join(VERI, '..', EN_PAKET ? 'Notes' : 'Notlar'));
 for (const d of [VERI, FOTO, YEDEK]) fs.mkdirSync(d, { recursive: true });
 
 // Bozuk dosya uygulamayı durdurmasın: dosya kenara alınır (silinmez); hedef verisi en son günlük yedekten, diğerleri varsayılandan devam eder.
@@ -103,11 +108,10 @@ const programTemizle = s => ({ ozet: kes(s.ozet, 300), gunler: (s.gunler || []).
 // Sık yapılan küçük işler hafif modelle, hedef planlama daha güçlü modelle çalışır.
 const ISLER = { '/api/sohbet': [SISTEM, SEMA, 'low', 90, gorevTemizle, 'haiku'], '/api/hedefsohbet': [PLAN_SISTEM, PLAN_SEMA, 'medium', 180, planTemizle, 'sonnet'], '/api/gunplani': [GUN_SISTEM, GUN_SEMA, 'low', 90, gunTemizle, 'haiku'], '/api/sabah': [SABAH_SISTEM, SABAH_SEMA, 'low', 90, sabahTemizle, 'haiku'], '/api/program': [PROGRAM_SISTEM, PROGRAM_SEMA, 'low', 300, programTemizle, 'sonnet'], '/api/haftaozet': [HAFTA_SISTEM, HAFTA_SEMA, 'low', 90, haftaTemizle, 'haiku'], '/api/postacevap': [CEVAP_SISTEM, CEVAP_SEMA, 'low', 120, cevapTemizle, 'sonnet'] };
 // posta: Gmail'deki kişisel bir raporu okuyan isteğe bağlı ekran; yalnızca Windows'ta, ayar.json'da "posta": true ise ya da hesap bağlıysa görünür.
-const ayar = () => { const a = { saat: '09:00', sinir: 40, posta: false, dil: 'en', bildirim: true, aksam: '20:00', telefon: false, anahtar: '', ...oku(F.ayar, {}) }; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.saat)) a.saat = '09:00'; return a; };
+const ayar = () => { const a = { saat: '09:00', sinir: 40, posta: false, dil: ILKDIL, bildirim: true, aksam: '20:00', telefon: false, anahtar: '', ...oku(F.ayar, {}) }; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.saat)) a.saat = '09:00'; return a; };
 const ayarYaz = o => yaz(F.ayar, { ...oku(F.ayar, {}), ...o });
-// 1.13.0'a kadar varsayılan dil Türkçeydi: dil seçmeden kullanmış olanın dili güncellemeyle değişmesin.
-// Dil ilk açılışta yazılır; yoksa yeni kullanıcı ikinci açılışta eski kullanıcı sanılır.
-if (!oku(F.ayar, {}).dil) ayarYaz({ dil: fs.existsSync(F.veri) ? 'tr' : 'en' });
+// Dil ilk açılışta yazılır; sonra yalnız Ayarlar'dan değişir.
+if (!oku(F.ayar, {}).dil) ayarYaz({ dil: ILKDIL });
 // Kullanıcı İngilizceyi seçtiyse Claude'un yazdığı her şey İngilizce olsun; talimatlar Türkçe kalır.
 const EN_EK = '\n\nIMPORTANT: The user has chosen English. Write every text the user will see (messages, task names, reasons, summaries, notes, questions, options) in English, even though these instructions and the input are in Turkish.';
 // Claude Code bu bilgisayarda var mı? Yoksa uygulama yapay zekasız çalışır. Sonuç bir dakika saklanır.
@@ -252,6 +256,8 @@ function bildirimTik(s) {
 /* ---------- güncelleme denetimi: surum.json'daki "denetim" adresi doluysa ---------- */
 const yeniMi = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 let sonManifest = null;
+// Sürüm notunda önce Türkçe, "---" çizgisinden sonra İngilizce yazar.
+const notSec = b => { const p = String(b || '').replace(/\r/g, '').split(/\n-{3,}[ \t]*\n/); return (ayar().dil === 'en' ? p.at(-1) : p[0]).replace(/^\s*\*\*English:?\*\*:?/, '').trim(); };
 const kisaNot = x => x.length > 280 ? x.slice(0, 280).replace(/\s+\S*$/, '') + '…' : x;
 // Güncelleme paketi (Hedef-Adalari.zip) yalnız surum.json'daki deponun sürüm sayfasından indirilir
 const depo = () => (String(SURUM.denetim || '').match(/^https:\/\/api\.github\.com\/repos\/([\w.-]+\/[\w.-]+)\/releases\/latest$/) || [])[1];
@@ -278,7 +284,7 @@ async function guncellemeBak() {
     // GitHub'daki son sürüm (releases/latest) ya da eski biçimde { surum, notlar, indir } bilgisi
     const gh = m.tag_name !== undefined, yeni = gh ? String(m.tag_name).replace(/^v/i, '') : m.surum;
     const paket = gh ? (m.assets || []).find(x => /^Hedef-Adalari\.zip$/i.test(x.name || ''))?.browser_download_url : '', indir = gh ? m.html_url : m.indir;
-    sonManifest = yeniMi(yeni, SURUM.surum) ? { surum: kes(yeni, 20), notlar: kisaNot(kes(gh ? m.body : m.notlar, 2000)), indir: /^https:\/\//.test(indir || '') ? indir : '', paket: WIN && guvenliPaket(paket, indir) ? paket : '', sayfa: indir } : null;
+    sonManifest = yeniMi(yeni, SURUM.surum) ? { surum: kes(yeni, 20), notlar: kisaNot(kes(notSec(gh ? m.body : m.notlar), 2000)), indir: /^https:\/\//.test(indir || '') ? indir : '', paket: WIN && guvenliPaket(paket, indir) ? paket : '', sayfa: indir } : null;
     return { surum: SURUM.surum, denetim: true, yeni: sonManifest && { surum: sonManifest.surum, notlar: sonManifest.notlar, indir: !!sonManifest.indir, kur: !!sonManifest.paket } };
   } catch { return { surum: SURUM.surum, denetim: true, hata: 'Güncelleme bilgisi alınamadı. İnternet bağlantını kontrol et.' }; }
 }
@@ -297,7 +303,7 @@ function telefonAyarla() {
 }
 const telefonAdresleri = () => { const a = ayar(); return a.telefon && a.anahtar ? lanIpler().map(ip => `http://${ip}:${PORT}/?k=${a.anahtar}`) : []; };
 const cerez = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[0]));
-let notT; function notlariGuncelle(hemen) { clearTimeout(notT); const is = () => { try { const v = oku(F.veri, {}).veri; if (v) notlariYaz(NOTLAR, v); } catch (e) { console.error('notlar:', e.message); } }; if (hemen) is(); else notT = setTimeout(is, 3000); }
+let notT; function notlariGuncelle(hemen) { clearTimeout(notT); const is = () => { try { const v = oku(F.veri, {}).veri; if (v) notlariYaz(NOTLAR, v, ayar().dil); } catch (e) { console.error('notlar:', e.message); } }; if (hemen) is(); else notT = setTimeout(is, 3000); }
 
 /* ---------- bulut: kullanıcının kendi Cloudflare'indeki kopyayla eşitleme ---------- */
 let bulutAnahtar = null, bulutIsi = null, bulutT, bulutDurum = { zaman: null, hata: null }, sonEk = '';
@@ -442,7 +448,7 @@ async function isle(req, res) {
       case 'GET /api/durum': { const k = oku(F.kullanim, {}), { anahtar, ...a } = ayar(); return json({ ...a, surum: SURUM.surum, yerel, telefonAdres: yerel ? telefonAdresleri() : [], claude: claudeVar(), ...(yerel ? { bulutBag: { adres: oku(F.bulut, null)?.adres || '', ...bulutDurum } } : {}), posta: WIN && (ayar().posta === true || fs.existsSync(F.hesap) || (claudeVar() && oku(F.ayar, {}).posta !== false)), bugun: k[gun()] || { n: 0, token: 0 }, hafta: Object.keys(k).sort().slice(-7).reduce((a, d) => ({ n: a.n + k[d].n, token: a.token + k[d].token }), { n: 0, token: 0 }), notlar: NOTLAR }); }
       case 'POST /api/ayar': {
         const g = await J(), sinir = g.sinir | 0; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(g.saat) || sinir < 1 || sinir > 500) return json({ hata: 'Saati ve sınırı kontrol et.' }, 400);
-        ayarYaz({ saat: g.saat, sinir, ...(['tr', 'en'].includes(g.dil) ? { dil: g.dil } : {}), ...(typeof g.bildirim === 'boolean' ? { bildirim: g.bildirim } : {}), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(g.aksam || '') ? { aksam: g.aksam } : {}) }); const { anahtar, ...a } = ayar(); return json(a);
+        ayarYaz({ saat: g.saat, sinir, ...(['tr', 'en'].includes(g.dil) ? { dil: g.dil } : {}), ...(typeof g.bildirim === 'boolean' ? { bildirim: g.bildirim } : {}), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(g.aksam || '') ? { aksam: g.aksam } : {}) }); notlariGuncelle(); const { anahtar, ...a } = ayar(); return json(a);
       }
       case 'POST /api/telefon': { if (sadeceYerel()) return; const g = await J(); ayarYaz({ telefon: !!g.acik, ...(g.yenile ? { anahtar: crypto.randomBytes(6).toString('base64url') } : {}) }); telefonAyarla(); return json({ telefon: ayar().telefon, telefonAdres: telefonAdresleri() }); }
       case 'POST /api/bulut': {
@@ -462,25 +468,25 @@ async function isle(req, res) {
       case 'GET /api/yedek': {
         if (sadeceYerel()) return;
         const dosyalar = {};
-        for (const f of fs.readdirSync(VERI)) if (f.endsWith('.json') && !['hesap.json', 'bildirim.json', ...BULUT_DOSYA].includes(f) && fs.statSync(path.join(VERI, f)).isFile()) dosyalar[f] = fs.readFileSync(path.join(VERI, f), 'utf8');
+        for (const f of fs.readdirSync(VERI)) if (f.endsWith('.json') && !YEDEKSIZ.includes(f) && fs.statSync(path.join(VERI, f)).isFile()) dosyalar[f] = fs.readFileSync(path.join(VERI, f), 'utf8');
         // Telefon bağlantı anahtarı yedeğe girmez.
-        if (dosyalar['ayar.json']) { try { const { anahtar, telefon, ...a } = JSON.parse(dosyalar['ayar.json']); dosyalar['ayar.json'] = JSON.stringify(a, null, 1); } catch { delete dosyalar['ayar.json']; } }
-        for (const f of fs.readdirSync(FOTO)) dosyalar['foto/' + f] = 'base64:' + fs.readFileSync(path.join(FOTO, f)).toString('base64');
+        const ayarAd = path.basename(F.ayar); if (dosyalar[ayarAd]) { try { const { anahtar, telefon, ...a } = JSON.parse(dosyalar[ayarAd]); dosyalar[ayarAd] = JSON.stringify(a, null, 1); } catch { delete dosyalar[ayarAd]; } }
+        for (const f of fs.readdirSync(FOTO)) dosyalar[path.basename(FOTO) + '/' + f] = 'base64:' + fs.readFileSync(path.join(FOTO, f)).toString('base64');
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="hedef-adalari-yedek-${gun()}.json"`, 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({ uygulama: 'hedef-adalari', surum: SURUM.surum, tarih: new Date().toISOString(), dosyalar }));
       }
       case 'POST /api/yedek/yukle': {
         if (sadeceYerel()) return;
-        const g = await J(5e8), D_ = g.dosyalar;
-        if (g.uygulama !== 'hedef-adalari' || !D_ || typeof D_ !== 'object') return json({ hata: 'Bu dosya bir Hedef Adaları yedeği değil.' }, 400);
+        const g = await J(5e8), D_ = g.dosyalar && typeof g.dosyalar === 'object' ? Object.fromEntries(Object.entries(g.dosyalar).map(([a, x]) => [yerliAd(a), x])) : null;
+        if (g.uygulama !== 'hedef-adalari' || !D_) return json({ hata: 'Bu dosya bir Hedef Adaları yedeği değil.' }, 400);
         const adlar = Object.keys(D_);
-        if (!adlar.every(a => (/^[\w.-]+\.json$/.test(a) && a !== 'hesap.json' && !BULUT_DOSYA.includes(a)) || /^foto\/[\w-]+\.(png|jpg|webp|gif)$/.test(a)) || !adlar.every(a => typeof D_[a] === 'string')) return json({ hata: 'Yedek dosyasında beklenmeyen bir şey var, yüklemedim.' }, 400);
-        try { if (!Array.isArray(JSON.parse(D_['veri.json']).veri.goals)) throw 0; } catch { return json({ hata: 'Yedekte hedef verisi bulunamadı.' }, 400); }
+        if (!adlar.every(a => (/^[\w.-]+\.json$/.test(a) && a !== path.basename(F.hesap) && !BULUT_DOSYA.includes(a)) || /^(foto|photos)\/[\w-]+\.(png|jpg|webp|gif)$/.test(a)) || !adlar.every(a => typeof D_[a] === 'string')) return json({ hata: 'Yedek dosyasında beklenmeyen bir şey var, yüklemedim.' }, 400);
+        try { if (!Array.isArray(JSON.parse(D_[path.basename(F.veri)]).veri.goals)) throw 0; } catch { return json({ hata: 'Yedekte hedef verisi bulunamadı.' }, 400); }
         // Önce şu anki verinin kopyası alınır; hiçbir şey silinmez.
         const yd = path.join(YEDEK, 'geri-yukleme-oncesi-' + new Date().toISOString().replace(/[:.]/g, '-'));
-        fs.mkdirSync(path.join(yd, 'foto'), { recursive: true });
+        fs.mkdirSync(path.join(yd, path.basename(FOTO)), { recursive: true });
         for (const f of fs.readdirSync(VERI)) if (f.endsWith('.json') && fs.statSync(path.join(VERI, f)).isFile()) fs.copyFileSync(path.join(VERI, f), path.join(yd, f));
-        for (const f of fs.readdirSync(FOTO)) fs.copyFileSync(path.join(FOTO, f), path.join(yd, 'foto', f));
+        for (const f of fs.readdirSync(FOTO)) fs.copyFileSync(path.join(FOTO, f), path.join(yd, path.basename(FOTO), f));
         const { telefon, anahtar, dil } = ayar();
         for (const a of adlar) { const v = D_[a], hedef = path.join(VERI, ...a.split('/')); if (v.startsWith('base64:')) fs.writeFileSync(hedef, Buffer.from(v.slice(7), 'base64')); else fs.writeFileSync(hedef, v); }
         ayarYaz({ dil: oku(F.ayar, {}).dil || dil, telefon, anahtar }); notlariGuncelle(); bulutSonra(); telefonAyarla(); return json({ tamam: true, oncesi: yd });

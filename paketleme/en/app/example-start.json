@@ -1,0 +1,38 @@
+{
+  "hedefler": [
+    {
+      "ad": "Spanish",
+      "aciklama": "From A1 to B1",
+      "tarih": "2027-12-31",
+      "ada": "almanca",
+      "esikler": [
+        { "ad": "Finish A1", "adim": 24, "gorevler": [ { "ad": "Review 20 words", "dakika": 15 }, { "ad": "Study one topic from the book", "dakika": 30 } ] },
+        { "ad": "Finish A2", "adim": 36, "gorevler": [ { "ad": "Study one topic from the book", "dakika": 30 }, { "ad": "Watch a video in Spanish", "dakika": 20 } ] },
+        { "ad": "Prepare for the B1 exam", "adim": 12, "gorevler": [ { "ad": "Do one part of a practice test", "dakika": 45 } ] }
+      ]
+    },
+    {
+      "ad": "Running",
+      "aciklama": "10 km by the end of the year",
+      "tarih": "2027-10-31",
+      "ada": "diger",
+      "esikler": [
+        { "ad": "3 km, three days a week", "adim": 24, "gorevler": [ { "ad": "Easy 3 km run", "dakika": 30 } ] },
+        { "ad": "Run 5 km without stopping", "adim": 24, "gorevler": [ { "ad": "Run 4-5 km", "dakika": 40 } ] },
+        { "ad": "10 km", "adim": 24, "gorevler": [ { "ad": "Long run", "dakika": 60 }, { "ad": "Fast 5 km run", "dakika": 35 } ] }
+      ]
+    },
+    {
+      "ad": "Books",
+      "aciklama": "20 books this year",
+      "tarih": "2027-12-31",
+      "ada": "kitap",
+      "elle": true,
+      "esikler": [
+        { "ad": "First 5 books", "adim": 5, "gorevler": [ { "ad": "Read 20 pages", "dakika": 25 } ] },
+        { "ad": "20 books", "adim": 15, "gorevler": [ { "ad": "Read 20 pages", "dakika": 25 } ] }
+      ]
+    }
+  ],
+  "konular": ["running"]
+}

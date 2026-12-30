@@ -4,22 +4,25 @@ Yaptığı üç iş (karar yok, hep aynı mekanik iş):
   1. Simgeli kurucuları derler: "Claude ile kur.exe", "Claude olmadan kur.exe"
      (kaynak: baslatici.cs, derleyici: Windows'taki hazır csc.exe, simge: uygulama/ikon.ico).
      "Hedef Adaları.exe" ortak penceredir; burada derlenmez: python ../ortak/aktar.py hedef-adalari --pencere
-  2. Paylaşılacak zip'i yazar: uygulamalar/_paketler/Hedef-Adalari.zip (içinde tek klasör: "Hedef Adaları/").
-  3. Eski kurulumun üzerine çalışan, internetsiz güncelleme dosyasını yazar:
+  2. Paylaşılacak iki zip'i yazar: uygulamalar/_paketler/Hedef-Adalari.zip (Türkçe) ve Goal-Islands.zip (İngilizce, ../ortak/iki_dil.py üretir).
+     İkisi de aynı GitHub sürümüne eklenir: Türkçe uygulama birincisiyle, İngilizce uygulama ikincisiyle güncellenir.
+  3. Eski Türkçe kurulumun üzerine çalışan, internetsiz güncelleme dosyasını yazar:
      uygulamalar/_paketler/Hedef-Adalari-guncelleme-<sürüm>.bat (zipin dışında; içinde yalnız uygulama/ ve "Hedef Adaları.exe")
 
-Çalıştırma:  python paketleme/paketle.py
+Çalıştırma:  python paketleme/paketle.py   (--en-agac=<klasör>: İngilizce paketi denemek için oraya da açar)
 Sürüm ve yenilik notları uygulama/surum.json dosyasından okunur (surum, notlar, notlar_en).
 Pakete girmeyenler: veri/, Notlar/, nokta ile başlayan dosyalar (.gitignore gibi).
 """
-import base64, io, json, os, subprocess, sys, zipfile
+import base64, io, json, os, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 UYG = Path(__file__).resolve().parents[1]  # deponun kökü = paketin içeriği
+sys.path[:0] = [str(UYG.parent / 'ortak'), str(UYG.parent / 'ortak' / 'pencere')]
+import derle as pencere, iki_dil
 CIKTI = UYG.parent / '_paketler'
 KAYNAK = Path(__file__).with_name('baslatici.cs')
 CSC = Path(os.environ.get('WINDIR', r'C:\Windows')) / 'Microsoft.NET' / 'Framework64' / 'v4.0.30319' / 'csc.exe'
-UST = 'Hedef Adaları'
+UST, AD_EN, TARIH = 'Hedef Adaları', 'Goal Islands', (2026, 12, 30, 12, 0, 0)
 EXELER = [('Claude olmadan kur.exe', []), ('Claude ile kur.exe', ['/define:CLAUDE'])]
 DISARIDA = {'veri', 'Notlar', 'paketleme', 'README.md'}  # paketleme ve README yalnız depoda
 # Önceki sürümlerde kök klasörde duran, artık uygulama/ ya da Mac/ içinde olan dosyalar. Güncelleme bunları silmez, taşır.
@@ -28,13 +31,27 @@ ESKI_KOK = ['Baslat.cmd', 'Baslat.command', 'Kur.cmd', 'Kur.command', 'KURULUM.m
 PENCERE = ['Hedef Adaları.exe', *('uygulama/pencere/' + d for d in ('pencere.json', 'Microsoft.Web.WebView2.Core.dll', 'WebView2Loader.dll', 'WebView2-LICENSE.txt'))]
 
 
-def derle():
+S, W = 'uygulama/server.js', 'uygulama/bulut/worker.js'
+CIFT = [  # İngilizce pakette değişen yerler; adlar ve yorumlar iki_dil.py'de
+    ('*', "const ILKDIL = 'tr'", "const ILKDIL = 'en'"), ('*', '<html lang="tr">', '<html lang="en">'), ('*', '"lang": "tr"', '"lang": "en"'), ('*', 'Hedeflerin, günlük planın ve günlüğün', 'Your goals, daily plan and journal'),
+    ('*', 'veri/yedek', 'veri/backup'), ('*', 'Hedef Adaları’na', 'Goal Islands’a'), ('*', '`hedef-adalari-${', '`goal-islands-${'), ('*', '"hedef-adalari-yedek-', '"goal-islands-backup-'),
+    (S, 'esitleme-oncesi', 'before-sync'), (S, 'geri-yukleme-oncesi-', 'before-restore-'), (S, '.bozuk-', '.damaged-'), (S, "path.join(VERI, 'guncelleme')", "path.join(VERI, 'update')"),
+    (S, "indir: /^https:\\/\\//.test(indir || '') ? indir : ''", "indir: 'https://handmadeapps.pages.dev/'"),
+    ('uygulama/public/ekler.js', '<a href="https://github.com/yapaycii/hedef-adalari/blob/main/uygulama/bulut/KURULUM.md" target="_blank" rel="noopener noreferrer">${tx(\'Nasıl kurulur?\')}</a>', 'The setup steps are in <b>app\\\\cloud\\\\SETUP.md</b>, in the folder of the app.'),
+    ('*', 'ANAHTAR s', 'ACCESS_KEY s'), (W, 'env.ANAHTAR', 'env.ACCESS_KEY'), ('uygulama/bulut/wrangler.jsonc', '"hedef-adalari"', '"goal-islands"'),
+    ('uygulama/acilista-baslat.sh', 'com.hedefadalari.uygulama', 'com.goalislands.app'), ('uygulama/acilista-baslat.sh', 'Node.js bulunamadı.', 'Node.js was not found.'),
+    ('uygulama/Baslat.cmd', 'Node.js bulunamadi. Once kokteki "Claude olmadan kur" dosyasini calistir.', 'Node.js was not found. Run the "Install without Claude" file in the main folder first.'),
+    ('Mac/Hedef Adaları.command', 'Node.js bulunamadı. Önce \\"Claude olmadan kur\\" dosyasını aç.', 'Node.js was not found. Open \\"Install without Claude\\" first.'),
+    ('Mac/Hedef Adaları.command', 'Hedef Adaları açılıyor. Bu pencereyi kapatabilirsin.', 'Goal Islands is opening. You can close this window.'),
+]
+
+
+def derle(kaynak=KAYNAK, ico=UYG / 'uygulama' / 'ikon.ico', kok=UYG, exeler=EXELER):
     if not CSC.exists():
         sys.exit(f'csc.exe bulunamadı: {CSC}')
-    ico = UYG / 'uygulama' / 'ikon.ico'
-    for ad, ek in EXELER:
-        k = [str(CSC), '/nologo', '/utf8output', '/codepage:65001', '/target:winexe', '/optimize+', f'/win32icon:{ico}',
-             '/r:System.Windows.Forms.dll', *ek, f'/out:{UYG / ad}', str(KAYNAK)]
+    for ad, ek in exeler:
+        k = [str(CSC), '/nologo', '/utf8output', '/codepage:65001', '/target:winexe', '/optimize+', '/nowarn:0162,0429', f'/win32icon:{ico}',
+             '/r:System.Windows.Forms.dll', *ek, f'/out:{kok / ad}', str(kaynak)]
         r = subprocess.run(k, capture_output=True, text=True, encoding='utf-8', errors='replace')
         if r.returncode:
             sys.exit(f'{ad} derlenemedi:\n{r.stdout}{r.stderr}')
@@ -49,23 +66,27 @@ def dosyalar():
         yield p, g.as_posix()
 
 
+def ingilizce():
+    kur, elle = 'paketleme/baslatici.cs', ('BENIOKU.txt', 'CLAUDE.md', 'uygulama/KURULUM.md', 'uygulama/bulut/KURULUM.md', 'uygulama/ornek-baslangic.json')
+    D = {g: p.read_bytes() for p, g in dosyalar() if g not in elle and not g.endswith('.exe')} | {kur: KAYNAK.read_bytes()}
+    E = iki_dil.ingilizce(D, (UST, AD_EN), [*CIFT, (kur, 'TR = true', 'TR = false')], UYG / 'paketleme' / 'en')
+    v = json.loads(E['app/version.json']); v['notlar'] = v.pop('notlar_en'); E['app/version.json'] = json.dumps(v, ensure_ascii=False, indent=1).encode()
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t); iki_dil.yay(E, t); iki_dil.js_bak(t)
+        derle(t / kur, t / 'app' / 'icon.ico', t, [('Install without Claude.exe', []), ('Install with Claude.exe', ['/define:CLAUDE'])])
+        if pencere.derle(t, en=True): sys.exit('İngilizce pencere derlenemedi')
+        del E[kur]; return E | {f.name: f.read_bytes() for f in t.glob('*.exe')}
+
+
 # Güncellemeye yalnız uygulamanın kullandığı dosyalar girer; kurulum dosyaları (kur.exe, BENIOKU, CLAUDE.md, Mac/) yalnız zip'te.
 GUNCELLEMEDE = ('uygulama/', 'Hedef Adaları.exe')
 
 
-def zip_yaz(hedef, ust, yalniz_uygulama=False):
+def guncelleme_zip():
     b = io.BytesIO()
     with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for p, g in dosyalar():
-            if yalniz_uygulama and not g.startswith(GUNCELLEMEDE):
-                continue
-            zi = zipfile.ZipInfo(f'{ust}/{g}' if ust else g, date_time=(2026, 12, 24, 12, 0, 0))
-            zi.create_system = 3  # Unix izinleri: Mac'te .command ve .sh çalıştırılabilir kalsın
-            zi.external_attr = (0o100755 if p.suffix in ('.command', '.sh') else 0o100644) << 16
-            zi.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(zi, p.read_bytes())
-    if hedef:
-        hedef.write_bytes(b.getvalue())
+            if g.startswith(GUNCELLEMEDE): z.writestr(g, p.read_bytes())
     return b.getvalue()
 
 
@@ -180,7 +201,7 @@ def ps_metin(s):
 
 
 def guncelleme_yaz(surum):
-    veri = zip_yaz(None, '', yalniz_uygulama=True)
+    veri = guncelleme_zip()
     b64 = base64.b64encode(veri).decode()
     govde = GUNCELLEME.format(surum=surum['surum'], notlar=ps_metin(surum.get('notlar', '')), notlar_en=ps_metin(surum.get('notlar_en', '')),
                               eski=', '.join(f"'{f}'" for f in ESKI_KOK))
@@ -191,14 +212,16 @@ def guncelleme_yaz(surum):
 
 
 if __name__ == '__main__':
+    for s in (sys.stdout, sys.stderr): s.reconfigure(encoding='utf-8')
     surum = json.loads((UYG / 'uygulama' / 'surum.json').read_text(encoding='utf-8'))
     eksik = [d for d in PENCERE if not (UYG / d).exists()]
     if eksik:
         sys.exit('Pencere dosyaları yok, önce ortak/aktar.py --pencere: ' + ', '.join(eksik))
     CIKTI.mkdir(exist_ok=True)
     derle()
-    z = CIKTI / 'Hedef-Adalari.zip'
-    zip_yaz(z, UST)
-    print('zip:', z, f'{z.stat().st_size // 1024} KB')
+    iki_dil.zip_yaz(CIKTI / 'Hedef-Adalari.zip', UST, {'LISANS.txt' if g == 'LICENSE' else g: p.read_bytes() for p, g in dosyalar()}, TARIH)
+    E = ingilizce(); iki_dil.zip_yaz(CIKTI / 'Goal-Islands.zip', AD_EN, E, TARIH)
+    for a in sys.argv[1:]:
+        if a.startswith('--en-agac='): iki_dil.yay(E, a[10:])
     g = guncelleme_yaz(surum)
     print('güncelleme:', g, f'{g.stat().st_size // 1024} KB')

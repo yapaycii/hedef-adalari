@@ -4,7 +4,7 @@ const tls = require('tls');
 const net = require('net');
 const crypto = require('crypto');
 
-const SORGU = 'subject:("Gmail Öncelik Raporu") from:me newer_than:7d';
+const SORGU = '{subject:"Gmail Öncelik Raporu" subject:"Gmail Priority Report"} from:me newer_than:7d';
 
 class Imap {
   constructor(o) { this.o = o; this.buf = Buffer.alloc(0); this.n = 0; this.wait = null; }
@@ -145,7 +145,7 @@ function bolumle(sat) {
   for (const s of sat) {
     // Bazı günler başlıklar düz kalın satır olarak gelebilir: "2. Yakında işlem gerektiren"
     const bas = /^h[1-6]$/.test(s.tur) || (/^\d+[.)]\s/.test(s.t) && s.b === s.t && !s.l.length);
-    if (bas) { if (/Gmail.*Rapor/i.test(s.t)) continue; b = { baslik: s.t.replace(/^\d+[.)]\s*/, '').slice(0, 120), kayit: [] }; bol.push(b); son = null; continue; }
+    if (bas) { if (/Gmail.*(Rapor|Report)/i.test(s.t)) continue; b = { baslik: s.t.replace(/^\d+[.)]\s*/, '').slice(0, 120), kayit: [] }; bol.push(b); son = null; continue; }
     if (!b) continue; // raporun giriş kısmı
     if (/^Not:/i.test(s.t)) { son = null; continue; }
     const yeni = s.tur === 'li' || !son || (s.b && s.t.startsWith(s.b) && s.tur !== 'li2');

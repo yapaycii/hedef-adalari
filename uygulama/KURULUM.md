@@ -65,7 +65,7 @@ Kullanıcı isterse takip etmek istediği 1-5 haber konusunu da sor (bir konu, k
 Konuşma kısa kalsın: hedefleri bir listede özetle, kullanıcı onaylayınca dosyayı yaz.
 
 ## 3. Başlangıç dosyasını yaz
-**Dil:** Uygulama İngilizce açılır. Kullanıcı Türkçe konuşuyorsa `veri/ayar.json` dosyasına `"dil": "tr"` yaz (dosya varsa diğer alanları koru). Hedef adlarını ve görevleri kullanıcının dilinde yaz.
+**Dil:** Uygulama Türkçe açılır. Kullanıcı İngilizce konuşuyorsa `veri/ayar.json` dosyasına `"dil": "en"` yaz (dosya varsa diğer alanları koru). Hedef adlarını ve görevleri kullanıcının dilinde yaz.
 
 `veri/baslangic.json` dosyasını UTF-8 olarak yaz (klasör yoksa oluştur). Biçim `uygulama/ornek-baslangic.json` dosyasındakiyle aynı:
 
