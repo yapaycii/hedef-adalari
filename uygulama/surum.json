@@ -1,6 +1,6 @@
 {
- "surum": "1.14.0",
+ "surum": "1.15.0",
  "denetim": "https://api.github.com/repos/yapaycii/hedef-adalari/releases/latest",
- "notlar": "Uygulama artık iki ayrı pakette: Türkçe paket baştan sona Türkçe, İngilizce paket (Goal Islands) baştan sona İngilizce. Notlar klasöründeki dosyalar seçtiğin dilde yazılır, eksik kalan İngilizce uyarılar tamamlandı.",
- "notlar_en": "The app now comes in two packages: one fully in Turkish, one fully in English (Goal Islands). The files in the notes folder are written in the language you chose, and the missing English messages were added."
+ "notlar": "Dün bitmeyen görevler artık kaybolmuyor, sabah bugüne almak ister misin diye sorulur. Günün kayarsa kalan vaktini yaz, sığanlar kalsın. Hedef sayfasında ilerleme grafiği var: neredesin, tarihe göre nerede olmalısın.",
+ "notlar_en": "Unfinished tasks no longer vanish: the next day you can add them to today. If your day slips, say how much time is left and keep what fits. Each goal now has a progress chart showing where you are and where the date says you should be."
 }

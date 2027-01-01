@@ -77,10 +77,10 @@ const planlanir = g => siradaki(g) && g.tur !== 'aliskanlik'; // alışkanlıkla
 function gunuHazirla() {
   const d = U.today;
   if (!D.days[d]) {
-    // Her gün temiz başlar: önceki günün planı taşınmaz (plandaki program ve alışkanlık görevleri planEsle ile yeniden gelir).
+    // Her gün temiz başlar: önceki günün planı kendiliğinden taşınmaz, bitmeyenler "Dünden kalanlar" olarak sorulur (program ve alışkanlık görevleri planEsle ile yeniden gelir).
     const once = Object.keys(D.days).filter(k => k < d && fark(k, d) <= 14).sort().at(-1), tasks = [];
     if (once) delete D.days[once].onb;
-    D.days[d] = { budget: null, ok: false, tasks, dropped: [] }; save();
+    const devir = once ? kalanlar(once, d) : []; D.days[d] = { budget: null, ok: false, tasks, dropped: [], ...(devir.length ? { devir } : {}) }; save();
   }
   planEsle();
 }
@@ -371,7 +371,7 @@ function hedefIc(g) {
   if (!sekmeler.some(([k]) => k === U.htab)) U.htab = 'gorev';
   const p = k => `class="card stack hp" data-p="${k}"${U.htab === k ? '' : ' hidden'}`;
   return `<div class="stack hdet"><section class="card hbas"><div class="hbas-r">${art(g)}</div><div class="hbas-y"><div class="row sb"><div class="row gbas"><h1>${esc(g.name)}</h1>${hedefDurum(g)}</div><span class="row">${ikDugme('duzenle', 'hedefduz', g.id, tx('Hedefi düzenle'), 'duz')}<button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></span></div><p class="soft">${esc(g.aim)}${g.aim ? '. ' : ''}${al ? `${tx('Alışkanlık')}: ${alisMetin(g)}` : tx('Hedef tarih: {0}', uzun(g.due).split(',')[0])}${hedefSeri(g) ? ` <span class="pill seri">${ALEV}${tx('{0} gün seri', hedefSeri(g))}</span>` : ''}</p>
-    ${m ? `<div class="simdi"><div class="row sb"><b>${esc(m.t)}</b><span class="soft">${m.done}/${m.total}</span></div>${bar(m.done, m.total)}</div>` : `<p class="fin">${tx(al ? '66 günü tamamladın. Alışkanlık artık senin; görevler gelmeye devam eder.' : 'Bu hedefin bütün eşiklerini geçtin.')}</p>`}
+    ${m ? `<div class="simdi"><div class="row sb"><b>${esc(m.t)}</b><span class="soft">${m.done}/${m.total}</span></div>${bar(m.done, m.total)}${ilerlemeGrafik(g)}</div>` : `<p class="fin">${tx(al ? '66 günü tamamladın. Alışkanlık artık senin; görevler gelmeye devam eder.' : 'Bu hedefin bütün eşiklerini geçtin.')}</p>`}
     ${kat('esik', tx('Eşikler'), `${g.ms.filter(m => m.done >= m.total).length}/${g.ms.length}`, `<div>${g.ms.map(m => `<div class="ms"><div><b>${esc(m.t)}</b><span class="row"><button class="ic" data-a="adim" data-v="${m.id}|-1" aria-label="${esc(m.t)}: ${tx('bir azalt')}" ${m.done ? '' : 'disabled'}>−</button><span class="soft say">${m.done}/${m.total}</span><button class="ic" data-a="adim" data-v="${m.id}|1" aria-label="${esc(m.t)}: ${tx('bir artır')}" ${m.done < m.total ? '' : 'disabled'}>+</button></span></div>${bar(m.done, m.total)}</div>`).join('')}</div>${m?.manual ? `<p class="small soft">${tx('Bu hedefte günlük görevler sayacı artırmaz. Bir tanesini tamamen bitirince + düğmesine bas.')}</p>` : ''}`)}</div></section>
     <div class="row chips hsek" role="tablist">${sekmeler.map(([k, x, ik]) => `<button role="tab" data-a="htab" data-v="${k}" aria-selected="${U.htab === k}" aria-pressed="${U.htab === k}" class="ikm">${İ(ik)}${tx(x)}${k === 'notlar' && g.notlar?.length ? ` <span class="say2">${g.notlar.length}</span>` : ''}</button>`).join('')}</div>
     <section ${p('gorev')}><h2>${tx('Bugün')}</h2>${L.length ? `<div>${L.map(t => gorevSatir(t, true)).join('')}</div>` : `<p class="soft">${tx('Bugün bu adada görev yok.')}</p>`}
@@ -418,8 +418,8 @@ function bugunKart() {
   const d = bugun(), n = d.tasks.length, done = d.tasks.filter(t => t.done).length, kalan = d.tasks.reduce((a, t) => a + (t.done ? 0 : t.min), 0);
   const S = sirali(d), uzunL = n > 6, B = uzunL ? S.filter(t => t.done) : [], L = uzunL ? S.filter(t => !t.done) : S;
   return `<section class="card stack bl${U.onayli ? ' onayli' : ''}" id="planb"><div class="row sb"><h2>${tx('Bugün')}${n ? ` <span class="small soft">${done}/${n}</span>` : ''}</h2><span class="row small soft">${kalan ? tx('{0} kaldı', kisaSure(kalan)) : ''}${d.ozet && !PL.bekle ? `<span class="ipop"><button class="ib" aria-label="${tx('Plan bilgisi')}" aria-describedby="pbilgi">${İ('bilgi')}</button><span class="ipop-ic" id="pbilgi" role="tooltip"><span>${esc(d.ozet)}</span></span></span>` : ''}</span></div>
-    ${done && done === n ? `<p class="fin" role="status"><b>${tx('Bugünün bütün görevlerini bitirdin, tebrikler!')}</b></p>` : ''}
-    ${n ? `${L.length ? `<div class="tl kay" id="tliste">${L.map(t => gorevSatir(t)).join('')}</div>` : ''}${B.length ? kat('biten', tx('Bitenler'), B.length, `<div class="biten">${B.map(t => gorevSatir(t)).join('')}</div>`) : ''}` : PL.bekle ? '' : `<p class="soft">${tx('Bugün için görev yok. Gününü planla ya da bir görev ekle.')}</p><div class="row"><button class="ikm pri" data-a="gunplanla">${İ('planla')}${tx('Bugünü planla')}</button></div>`}</section>`;
+    ${devirIc(d)}${done && done === n ? `<p class="fin" role="status"><b>${tx('Bugünün bütün görevlerini bitirdin, tebrikler!')}</b></p>` : ''}
+    ${n ? `${L.length ? `<div class="tl kay" id="tliste">${L.map(t => gorevSatir(t)).join('')}</div>` : ''}${B.length ? kat('biten', tx('Bitenler'), B.length, `<div class="biten">${B.map(t => gorevSatir(t)).join('')}</div>`) : ''}${!PL.bekle && n - done > 1 ? `<div><button type="button" class="lite ikm hizlib" data-a="gunkaydi">${İ('tekrar')}${tx('Günüm kaydı')}</button></div>` : ''}` : PL.bekle ? '' : `<p class="soft">${tx('Bugün için görev yok. Gününü planla ya da bir görev ekle.')}</p><div class="row"><button class="ikm pri" data-a="gunplanla">${İ('planla')}${tx('Bugünü planla')}</button></div>`}</section>`;
 }
 
 /* ---------- ekranlar ---------- */

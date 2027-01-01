@@ -563,3 +563,15 @@ html{scrollbar-width:thin;scrollbar-color:#1c1b183d transparent}
 .y .hbas-y>.row.sb>.gbas{flex:1}.y .hbas-y>.row.sb>.row:not(.gbas){flex:none}
 @media(max-width:640px){.y .hbas-y .gbas{display:grid;justify-items:start}.y .hbas-y h1{font-size:22px}.y .hbas-y .ic{width:36px}}
 .y .hbas .fin::before{display:none}
+
+/* ---------- 1.15.0: dünden kalanlar, günüm kaydı, ilerleme grafiği ---------- */
+.y .devir{display:grid;gap:4px;background:var(--y-zemin);border-radius:var(--y-r);padding:10px 12px}.y .devir b{font-weight:500}
+.y .devs{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 6px;margin:0 -6px;background:none;box-shadow:none;border:0;text-align:left;font-weight:400;white-space:normal;overflow-wrap:anywhere}.y .devs:hover{background:#1c1b180d}.y .devs .i{width:16px;height:16px;flex:none;color:var(--soft)}
+.y #kayl{display:grid}.y .kays{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;border-top:1px solid var(--line);font-size:inherit;color:inherit;cursor:pointer;overflow-wrap:anywhere}.y .kays input{width:18px;height:18px;flex:none;accent-color:var(--ink)}
+.y .ig{display:grid;gap:6px;margin-top:6px}.y .iga{display:flex;flex-wrap:wrap;gap:4px 16px;font-variant-numeric:tabular-nums}.y .iga span{display:inline-flex;align-items:center;gap:6px}
+.y .igc{width:14px;border-top:2px solid var(--ink)}.y .igb{border-top:2px dashed var(--soft)}
+.y .igk{position:relative;height:92px;margin-right:5px;border-bottom:1px solid var(--line);touch-action:pan-y}.y .igk svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.y .igk polyline{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.y .igk .igp{stroke:var(--soft);stroke-width:1.5;stroke-dasharray:4 4}.y .igk polygon{fill:#1c1b180d}
+.y .ign{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px #fff}.y .igi{position:absolute;top:0;bottom:0;border-left:1px solid var(--soft);pointer-events:none}
+@media(pointer:coarse){.y .devs,.y .devir .row button{min-height:44px}}
+.kays { padding-block: 8px; }

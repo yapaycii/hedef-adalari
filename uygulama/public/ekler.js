@@ -60,6 +60,91 @@ EK.A.haftayorum = async (_, b) => {
   try { const r = await api('haftaozet', { body: { girdi } }); D.haftaYorum = { hafta: bas, x: r.yorum }; save(); } catch (e) { toast(e.message); } draw();
 };
 
+/* ---------- dünden kalanlar: bitmeyen görev kendiliğinden taşınmaz, yeni günde sorulur (d.devir) ---------- */
+// Kendi gününde yeniden gelenler (program, alışkanlık, haftalık plan) sorulmaz. Cevaplanmayan kayıt 7 gün durur.
+const kendiGelir = t => !!(t.prog || t.al || (t.planId && t.haftalik));
+const devirKayit = (t, d) => ({ id: t.id, t: t.t, min: t.min, g: t.g || null, d, ...(t.onc ? { onc: t.onc } : {}), ...(t.notlar?.length ? { notlar: t.notlar } : {}), ...(t.not ? { not: t.not } : {}), ...(t.posta ? { posta: t.posta } : {}) });
+function kalanlar(once, yeni) {
+  const o = D.days[once], r = [];
+  for (const x of [...(o.devir || []), ...(o.kayan || []), ...(o.tasks || []).filter(t => !t.done && !kendiGelir(t)).map(t => devirKayit(t, once))])
+    if (fark(x.d, yeni) <= 7 && !r.some(y => y.t === x.t && y.g === x.g)) r.push(x);
+  return r.slice(-12);
+}
+// Telefonda sonradan bitirilen ya da bugün zaten listede olan görev gösterilmez.
+const devirL = d => (d.devir || []).filter(x => !D.days[x.d]?.tasks.find(t => t.id === x.id)?.done && !d.tasks.some(t => t.t === x.t && (t.g || null) === (x.g || null)));
+function devirIc(d) {
+  const L = devirL(d); if (!L.length) return '';
+  return `<div class="devir"><div class="row sb"><b>${tx(L.every(x => fark(x.d, U.today) === 1) ? 'Dünden kalanlar' : 'Önceki günlerden kalanlar')}</b><span class="row"><button type="button" data-a="deviral">${tx(L.length > 1 ? 'Hepsini al' : 'Bugüne al')}</button><button type="button" class="lite" data-a="devirgec">${tx('Geç')}</button></span></div>
+  <div>${L.map(x => `<button type="button" class="devs" data-a="deviral" data-v="${esc(x.id)}" aria-label="${esc(x.t)}: ${tx('Bugüne al')}" title="${tx('Bugüne al')}">${İ('ekle')}<span>${esc(x.t)} <span class="small soft">${G(x.g) ? esc(G(x.g).name) + ' · ' : ''}${x.min} ${tx('dk')}</span></span></button>`).join('')}</div></div>`;
+}
+EK.A.deviral = v => {
+  const y = JSON.stringify(D), d = bugun(), L = devirL(d).filter(x => !v || x.id === v); if (!L.length) return;
+  for (const { id, d: eski, ...x } of L) d.tasks.push({ ...x, id: uid(), sabit: true, g: G(x.g) ? x.g : null, why: 'Önceki günden taşındı' });
+  d.devir = d.devir.filter(x => !L.some(l => l.id === x.id)); save(); geriAlToast(y, 'Bugünün planına eklendi');
+};
+EK.A.devirgec = () => { const y = JSON.stringify(D); bugun().devir = []; save(); geriAlToast(y, 'Kalanlar geçildi'); };
+
+/* ---------- günüm kaydı: kalan süreye sığanlar bugün kalır, ötekiler yarın sorulur (d.kayan). Claude kullanmaz, telefonda da çalışır. ---------- */
+let KY = null;
+const randevu = t => !!t.saat && t.saat >= saatSimdi();
+const kaySira = t => Z?.id === t.id ? 0 : randevu(t) ? 1 : t.onc > 0 ? 2 : t.al ? 3 : t.onc < 0 ? 5 : 4;
+const kayL = () => sirali(bugun()).filter(t => !t.done);
+function kaySec() {
+  let bos = KY.sure; KY.sec = new Set();
+  for (const t of kayL().map((t, i) => [t, i]).sort((a, b) => kaySira(a[0]) - kaySira(b[0]) || a[1] - b[1]).map(x => x[0])) if (kaySira(t) < 2 || t.min <= bos) { KY.sec.add(t.id); bos -= t.min; }
+}
+const kayTop = () => kayL().filter(t => KY.sec.has(t.id)).reduce((a, t) => a + t.min, 0);
+const kayOzet = () => KY.sec.size ? tx('Bugün kalan: {0}', kisaSure(kayTop())) : tx('Bugüne görev kalmıyor.');
+const kayListe = () => kayL().map(t => `<label class="kays"><input type="checkbox" value="${esc(t.id)}"${KY.sec.has(t.id) ? ' checked' : ''}><span>${esc(t.t)} <span class="small soft">${[t.saat, gorevAda(t) && G(t.g).name, `${t.min} ${tx('dk')}`].filter(Boolean).map(esc).join(' · ')}</span></span></label>`).join('');
+EK.A.gunkaydi = () => {
+  const s = new Date(), gece = 1440 - s.getHours() * 60 - s.getMinutes(), top = kayL().reduce((a, t) => a + t.min, 0), yuv = x => Math.max(15, Math.floor(x / 15) * 15);
+  KY = { sure: Math.min(600, yuv(Math.min(top / 2, gece))) }; kaySec();
+  const dug = (ik, v, ad) => ikDugme(ik, 'kaysure', v, tx(ad)).replace('<button', '<button type="button"');
+  pencere(`<form id="kayf" class="stack"><div class="row sb"><h2>${tx('Günüm kaydı')}</h2><button type="button" class="ic kapatx" data-a="close" aria-label="${tx('Kapat')}">${İ('kapat')}</button></div>
+  <div class="row sb"><b>${tx('Ne kadar vaktin kaldı?')}</b><div class="adim2" role="group" aria-label="${tx('Ne kadar vaktin kaldı?')}">${dug('eksi', '-1', 'Azalt')}<span class="adim2-d" id="kaysd" aria-live="polite">${sureYaz(KY.sure)}</span>${dug('ekle', '1', 'Artır')}</div></div>
+  <div id="kayl">${kayListe()}</div>
+  <p class="small soft">${tx('İşaretliler bugün kalır, ötekileri yarın sorarım. Tekrarlananlar kendi gününde gelir.')}</p>
+  <div class="row"><button class="pri">${tx('Uygula')}</button><span class="small soft" id="kayo" aria-live="polite">${kayOzet()}</span></div></form>`, 'kucuk');
+};
+EK.A.kaysure = v => { const b = KY.sure, a = x => x < 60 ? 15 : 30; KY.sure = +v > 0 ? Math.min(600, b + a(b)) : Math.max(15, b - a(b - 1)); kaySec(); $('#kaysd').textContent = sureYaz(KY.sure); $('#kayl').innerHTML = kayListe(); $('#kayo').textContent = kayOzet(); };
+document.addEventListener('change', e => { if (!KY || !e.target.closest?.('#kayl')) return; KY.sec[e.target.checked ? 'add' : 'delete'](e.target.value); $('#kayo').textContent = kayOzet(); });
+EK.F.kayf = () => {
+  const y = JSON.stringify(D), d = bugun(), giden = kayL().filter(t => !KY.sec.has(t.id)); KY = null; $('#dlg').close(); if (!giden.length) return;
+  for (const t of giden) {
+    if (t.planId) d.dropped.push(t.planId); if (t.prog) d.dropped.push(`p:${t.prog.k}:${t.prog.i}`); if (t.al) d.dropped.push('a:' + t.g);
+    if (!kendiGelir(t)) (d.kayan ??= []).push(devirKayit(t, U.today));
+  }
+  d.tasks = d.tasks.filter(t => !giden.includes(t)); save(); draw(); geriAlToast(y, 'Günün kalanı yeniden düzenlendi');
+};
+EK.sessiz.push('gunkaydi', 'kaysure');
+
+/* ---------- hedefte ilerleme grafiği ---------- */
+// Geçmiş ayrıca saklanmaz: bugünkü ilerlemeden geriye doğru, biten görevlerin ve elle eklenenlerin adımları çıkarılır. Böylece son nokta hep çubukla aynıdır.
+function ilerlemeSeri(g) {
+  const pay = {}, yaz = (k, id, n) => { const m = g.ms.find(m => m.id === id); if (m && n && k >= g.basla && k <= U.today) pay[k] = (pay[k] || 0) + n / m.total / g.ms.length; };
+  for (const [k, d] of Object.entries(D.days)) for (const t of d.tasks || []) if (t.g === g.id && t.done && t.adim) yaz(k, t.adim.m, t.adim.n);
+  for (const e of g.elle || []) yaz(e.d, e.m, e.n);
+  let v = prog(g); const r = [[U.today, v]], s = x => Math.min(1, Math.max(0, x));
+  for (const k of Object.keys(pay).sort().reverse()) { r.push([k, s(v)]); v -= pay[k]; if (k > g.basla) r.push([ekle(k, -1), s(v)]); }
+  r.push([g.basla, s(v)]); return r.reverse();
+}
+const beklenen = (g, k) => Math.min(1, Math.max(0, fark(g.basla, k) / Math.max(1, fark(g.basla, g.due))));
+const yuzde = x => Math.round(x * 100);
+const igYazi = (g, v, k) => `<span><i class="igc"></i>${k ? tx('{0}: %{1}', kisa(k), yuzde(v)) : tx('Şu an %{0}', yuzde(v))}</span><span><i class="igc igb"></i>${tx('Tarihe göre %{0}', yuzde(beklenen(g, k || U.today)))}</span>`;
+function ilerlemeGrafik(g) {
+  if (g.tur === 'aliskanlik' || !g.due || !g.basla || fark(g.basla, U.today) < 1 || g.due <= g.basla) return '';
+  const S = ilerlemeSeri(g), son = g.due > U.today ? g.due : U.today, en = fark(g.basla, son), X = k => +(fark(g.basla, k) / en * 100).toFixed(2), Y = v => +(100 - v * 100).toFixed(2), N = S.map(([k, v]) => `${X(k)},${Y(v)}`), v = prog(g), x = X(U.today);
+  return `<div class="ig" data-g="${esc(g.id)}"><div class="iga small soft">${igYazi(g, v)}</div><div class="igk" role="img" aria-label="${tx('İlerleme grafiği')}: ${tx('Şu an %{0}', yuzde(v))}, ${tx('Tarihe göre %{0}', yuzde(beklenen(g, U.today)))}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,100 ${N.join(' ')} ${x},100"/><polyline class="igp" points="0,100 ${X(g.due)},0${g.due < son ? ' 100,0' : ''}"/><polyline points="${N.join(' ')}"/></svg><i class="ign" style="left:${x}%;top:${Y(v)}%"></i><i class="igi" hidden></i></div><div class="row sb small soft"><span>${kisa(g.basla)}</span><span>${kisa(g.due)} ${g.due.slice(0, 4)}</span></div></div>`;
+}
+const igSifir = w => { const g = G(w.dataset.g); if (g) w.querySelector('.iga').innerHTML = igYazi(g, prog(g)); w.querySelector('.igi').hidden = true; };
+document.addEventListener('pointermove', e => {
+  const k = e.target.closest?.('.igk'); for (const w of document.querySelectorAll('.ig')) if (!w.contains(k) && !w.querySelector('.igi').hidden) igSifir(w);
+  const w = k?.closest('.ig'), g = w && G(w.dataset.g); if (!g) return;
+  const r = k.getBoundingClientRect(), en = fark(g.basla, g.due > U.today ? g.due : U.today), gun = ekle(g.basla, Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * en)), d = gun > U.today ? U.today : gun;
+  const S = ilerlemeSeri(g), v = S.filter(x => x[0] <= d).at(-1)[1], c = k.querySelector('.igi');
+  c.hidden = false; c.style.left = fark(g.basla, d) / en * 100 + '%'; w.querySelector('.iga').innerHTML = igYazi(g, v, d);
+});
+
 /* ---------- görünüm ve sayaç: bilgisayarda sunucuda (veri/gorunum.json, window.GOR), telefonda tarayıcıda durur. Uygulamanın penceresi tarayıcının localStorage'ını göremez. ---------- */
 const GOR = window.GOR || null, GOR_AD = ['hedef-zaman', 'ada-yer', 'ada-en', 'ada-boy']; let gorBekle = {}, gorT = 0;
 const gorAl = k => GOR && k in GOR ? GOR[k] : localStorage.getItem(k);
